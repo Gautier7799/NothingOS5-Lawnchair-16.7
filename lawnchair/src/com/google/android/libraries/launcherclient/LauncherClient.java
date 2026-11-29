@@ -147,11 +147,12 @@ public class LauncherClient {
     }
 
     public void setEnableFeed(boolean enable) {
-        if (enable) {
-            mFlags |= 1;
-        } else {
-            mFlags &= ~1;
-        }
+        mFlags = OverlayClientFlags.withFeedEnabled(mFlags, enable);
+    }
+
+    /** True when the feed page is currently enabled for this client. */
+    public boolean isFeedEnabled() {
+        return OverlayClientFlags.isFeedEnabled(mFlags);
     }
 
     public final void onAttachedToWindow() {
@@ -217,7 +218,10 @@ public class LauncherClient {
     public final void onStop() {
         if (!mDestroyed) {
             mLauncherService.setStopped(true);
-            mBaseService.disconnect();
+            // The base service stays bound on purpose. Unbinding here made the Google app tear
+            // down the feed window every time the launcher went to the background, so the feed
+            // reloaded and flashed on the next swipe. The activity state below is what tells the
+            // overlay to pause; the binding is released in onDestroy().
             mActivityState &= -2;
             if (!(mOverlay == null || mLayoutParams == null)) {
                 try {
