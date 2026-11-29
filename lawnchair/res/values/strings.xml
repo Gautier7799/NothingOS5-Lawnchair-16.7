@@ -745,6 +745,8 @@
     <string name="minus_one_unavailable">No feed apps installed</string>
     <string name="minus_one">Feed</string>
     <string name="feed_provider">Feed provider</string>
+    <string name="feed_direct_connection">Connect to Google app directly</string>
+    <string name="feed_direct_connection_description">Skips the bridge app (lawnfeed, Pixel Launcher). Use this if the feed reloads or flashes.</string>
 
     <string name="wallpaper_scrolling_label">Scroll wallpaper</string>
     <string name="wallpaper_depth_effect_label">Wallpaper depth effect</string>

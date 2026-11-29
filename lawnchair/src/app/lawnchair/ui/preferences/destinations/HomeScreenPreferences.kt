@@ -144,6 +144,11 @@ fun HomeScreenPreferences(
             )
             ExpandAndShrink(visible = feedAvailable && enableFeedAdapter.state.value) {
                 FeedPreference()
+                SwitchPreference(
+                    adapter = prefs.directFeed.getAdapter(),
+                    label = stringResource(id = R.string.feed_direct_connection),
+                    description = stringResource(id = R.string.feed_direct_connection_description),
+                )
             }
         }
         PreferenceGroup(heading = stringResource(R.string.style)) {

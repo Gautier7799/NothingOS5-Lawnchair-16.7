@@ -51,6 +51,7 @@ class FeedBridge(private val context: Context) {
         val feedProvider = customPackage.toBoolean()
         return when {
             customBridge != null -> customBridge
+            prefs.directFeed.get() -> googleAppBridge
             !shouldUseFeed && !feedProvider -> null
             else -> bridgePackages.firstOrNull { it.isAvailable() }
         }
@@ -141,6 +142,14 @@ class FeedBridge(private val context: Context) {
             }
             return ignoreWhitelist || signatureHash != -1 && super.isSigned()
         }
+    }
+
+    private val googleAppBridge by lazy { GoogleAppBridgeInfo() }
+
+    /** The Google app serves the overlay itself; it needs no signature check. */
+    private inner class GoogleAppBridgeInfo :
+        BridgeInfo("com.google.android.googlequicksearchbox", 0) {
+        override fun isSigned() = true
     }
 
     private inner class PixelBridgeInfo(packageName: String, signatureHashRes: Int) : BridgeInfo(packageName, signatureHashRes) {
