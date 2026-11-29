@@ -216,17 +216,11 @@ public class LauncherClient {
     public final void onStop() {
         if (!mDestroyed) {
             mLauncherService.setStopped(true);
-            // The base service stays bound on purpose. Unbinding here made the Google app tear
-            // down the feed window every time the launcher went to the background, so the feed
-            // reloaded and flashed on the next swipe. The activity state below is what tells the
-            // overlay to pause; the binding is released in onDestroy().
-            mActivityState &= -2;
-            if (!(mOverlay == null || mLayoutParams == null)) {
-                try {
-                    mOverlay.setActivityState(mActivityState);
-                } catch (RemoteException ignored) {
-                }
-            }
+            // Nothing else on purpose. Reporting a stopped activity (state 0) makes the feed
+            // provider drop its overlay window: the Google app in some versions, and bridges
+            // such as lawnfeed always. The window is rebuilt from scratch on the next start,
+            // which is the white flash seen when swiping to the page again. The paused state
+            // sent by onPause() is enough, and the window is invisible while we are stopped.
         }
     }
 
