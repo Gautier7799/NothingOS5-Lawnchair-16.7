@@ -147,8 +147,7 @@ class FeedBridge(private val context: Context) {
     private val googleAppBridge by lazy { GoogleAppBridgeInfo() }
 
     /** The Google app serves the overlay itself; it needs no signature check. */
-    private inner class GoogleAppBridgeInfo :
-        BridgeInfo("com.google.android.googlequicksearchbox", 0) {
+    private inner class GoogleAppBridgeInfo : BridgeInfo("com.google.android.googlequicksearchbox", 0) {
         override fun isSigned() = true
     }
 
