@@ -51,6 +51,10 @@ class OverlayCallbackImpl(private val mLauncher: LawnchairLauncher) :
     }
 
     fun setEnableFeed(enable: Boolean) {
+        // Reconnecting drops the overlay service, and the Google app answers by rebuilding the
+        // feed window: the page flashes and loses its scroll position. The launcher pushes the
+        // stored preference on every creation, so only reconnect when the flag really changes.
+        if (mClient.isFeedEnabled == enable) return
         mClient.setEnableFeed(enable)
         reconnect()
     }
