@@ -55,6 +55,20 @@
         android:name="${packageName}.permission.HOTSEAT_EDU"
         tools:node="remove" />
 
+    <!-- Package visibility for the feed overlay. Without it resolveService() and
+         getPackageInfo() see nothing on Android 11+, so a release build never finds
+         lawnfeed or the Pixel bridge and falls back to the Google app, which refuses
+         clients that are not signed as a Google launcher. -->
+    <queries>
+        <intent>
+            <action android:name="com.android.launcher3.WINDOW_OVERLAY" />
+            <data android:scheme="app" />
+        </intent>
+        <package android:name="com.google.android.googlequicksearchbox" />
+        <package android:name="com.google.android.apps.nexuslauncher" />
+        <package android:name="app.lawnchair.lawnfeed" />
+    </queries>
+
     <application>
         <meta-data
             android:name="preloaded_fonts"
