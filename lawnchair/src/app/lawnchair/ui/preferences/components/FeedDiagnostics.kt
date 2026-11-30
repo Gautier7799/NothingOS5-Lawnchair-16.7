@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import app.lawnchair.FeedBridge
+import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences.preferenceManager
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.preferences.components.controls.ClickablePreference
@@ -22,7 +23,7 @@ import com.android.launcher3.R
 fun FeedDiagnosticsPreference(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val provider = preferenceManager().feedProvider.get()
-    val enableFeed = preferenceManager2().enableFeed.get()
+    val enableFeed = preferenceManager2().enableFeed.getAdapter().state.value
     val text = remember { feedDiagnostics(context, provider, enableFeed) }
     ClickablePreference(
         label = "Feed diagnostics",
