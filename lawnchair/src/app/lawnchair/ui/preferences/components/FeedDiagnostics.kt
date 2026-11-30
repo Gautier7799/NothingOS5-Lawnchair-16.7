@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Process
 import android.widget.Toast
@@ -33,42 +34,58 @@ fun FeedDiagnosticsPreference(modifier: Modifier = Modifier) {
     )
 }
 
-private fun feedDiagnostics(context: Context): String {
-    val pm = context.packageManager
-    fun installed(pkg: String) = runCatching { pm.getPackageInfo(pkg, 0); true }.getOrDefault(false)
-    fun serviceVisible(pkg: String) = runCatching {
-        pm.resolveService(
-            Intent("com.android.launcher3.WINDOW_OVERLAY")
-                .setPackage(pkg)
-                .setData(
-                    Uri.parse("app://$pkg:${Process.myUid()}").buildUpon()
-                        .appendQueryParameter("v", "7")
-                        .appendQueryParameter("cv", "9")
-                        .build(),
-                ),
-            0,
-        ) != null
-    }.getOrDefault(false)
-    fun certHash(pkg: String) = runCatching {
-        val info = pm.getPackageInfo(pkg, android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES)
+private fun installed(context: Context, pkg: String): Boolean {
+    return try {
+        context.packageManager.getPackageInfo(pkg, 0)
+        true
+    } catch (e: Exception) {
+        false
+    }
+}
+
+private fun serviceVisible(context: Context, pkg: String): Boolean {
+    val data = Uri.parse("app://$pkg:${Process.myUid()}").buildUpon()
+        .appendQueryParameter("v", "7")
+        .appendQueryParameter("cv", "9")
+        .build()
+    val intent = Intent("com.android.launcher3.WINDOW_OVERLAY").setPackage(pkg).setData(data)
+    return try {
+        context.packageManager.resolveService(intent, 0) != null
+    } catch (e: Exception) {
+        false
+    }
+}
+
+private fun certHash(context: Context, pkg: String): String {
+    return try {
+        val info = context.packageManager.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES)
         info.signingInfo?.signingCertificateHistory?.joinToString(" ") {
             Integer.toHexString(it.hashCode())
         } ?: "none"
-    }.getOrDefault("error")
+    } catch (e: Exception) {
+        "error"
+    }
+}
 
-    val bridge = runCatching { FeedBridge.getInstance(context).resolveBridge() }.getOrNull()
+private fun feedDiagnostics(context: Context): String {
     val prefs = preferenceManager()
+    val bridge = try {
+        FeedBridge.getInstance(context).resolveBridge()?.packageName
+    } catch (e: Exception) {
+        "error"
+    }
+    val expected = context.resources.getInteger(R.integer.lawnfeed_signature_hash)
     return buildString {
         appendLine("enableFeed=${preferenceManager2().enableFeed.get()}")
-        appendLine("provider='${prefs.feedProvider.get()}'")
+        appendLine("provider=${prefs.feedProvider.get()}")
         appendLine("useBridge=${FeedBridge.useBridge(context)}")
-        appendLine("resolved=${bridge?.packageName ?: "none"}")
-        appendLine("lawnfeed installed=${installed("app.lawnchair.lawnfeed")}")
-        appendLine("lawnfeed service=${serviceVisible("app.lawnchair.lawnfeed")}")
-        appendLine("lawnfeed cert=${certHash("app.lawnchair.lawnfeed")}")
-        appendLine("expected=0x${Integer.toHexString(context.resources.getInteger(R.integer.lawnfeed_signature_hash))}")
-        appendLine("pixel installed=${installed("com.google.android.apps.nexuslauncher")}")
-        appendLine("google installed=${installed("com.google.android.googlequicksearchbox")}")
-        appendLine("google service=${serviceVisible("com.google.android.googlequicksearchbox")}")
+        appendLine("resolved=$bridge")
+        appendLine("lawnfeed installed=${installed(context, "app.lawnchair.lawnfeed")}")
+        appendLine("lawnfeed service=${serviceVisible(context, "app.lawnchair.lawnfeed")}")
+        appendLine("lawnfeed cert=${certHash(context, "app.lawnchair.lawnfeed")}")
+        appendLine("expected=0x${Integer.toHexString(expected)}")
+        appendLine("pixel installed=${installed(context, "com.google.android.apps.nexuslauncher")}")
+        appendLine("google installed=${installed(context, "com.google.android.googlequicksearchbox")}")
+        appendLine("google service=${serviceVisible(context, "com.google.android.googlequicksearchbox")}")
     }.trim()
 }
