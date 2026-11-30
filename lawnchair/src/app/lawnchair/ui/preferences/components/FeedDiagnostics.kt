@@ -21,7 +21,9 @@ import com.android.launcher3.R
 @Composable
 fun FeedDiagnosticsPreference(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val text = remember { feedDiagnostics(context) }
+    val provider = preferenceManager().feedProvider.get()
+    val enableFeed = preferenceManager2().enableFeed.get()
+    val text = remember { feedDiagnostics(context, provider, enableFeed) }
     ClickablePreference(
         label = "Feed diagnostics",
         subtitle = text,
@@ -67,8 +69,7 @@ private fun certHash(context: Context, pkg: String): String {
     }
 }
 
-private fun feedDiagnostics(context: Context): String {
-    val prefs = preferenceManager()
+private fun feedDiagnostics(context: Context, provider: String, enableFeed: Boolean): String {
     val bridge = try {
         FeedBridge.getInstance(context).resolveBridge()?.packageName
     } catch (e: Exception) {
@@ -76,8 +77,8 @@ private fun feedDiagnostics(context: Context): String {
     }
     val expected = context.resources.getInteger(R.integer.lawnfeed_signature_hash)
     return buildString {
-        appendLine("enableFeed=${preferenceManager2().enableFeed.get()}")
-        appendLine("provider=${prefs.feedProvider.get()}")
+        appendLine("enableFeed=$enableFeed")
+        appendLine("provider=$provider")
         appendLine("useBridge=${FeedBridge.useBridge(context)}")
         appendLine("resolved=$bridge")
         appendLine("lawnfeed installed=${installed(context, "app.lawnchair.lawnfeed")}")
