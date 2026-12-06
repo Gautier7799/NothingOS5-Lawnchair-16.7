@@ -36,7 +36,21 @@ import com.kieronquinn.app.smartspacer.sdk.SmartspacerConstants
 
 class FeedBridge(private val context: Context) {
 
-    private val shouldUseFeed = context.applicationInfo.flags and (FLAG_DEBUGGABLE or FLAG_SYSTEM) == 0
+    /**
+     * Release builds trust the platform check; debug builds are debuggable by definition, so the
+     * official provider is verified by signature before it is allowed to switch the feed on there.
+     * Without this a debug APK resolved no bridge at all and the minus one page stayed empty.
+     */
+    private val shouldUseFeed: Boolean
+        get() = context.applicationInfo.flags and (FLAG_DEBUGGABLE or FLAG_SYSTEM) == 0 ||
+            verifiedLawnfeedInstalled
+
+    private val verifiedLawnfeedInstalled: Boolean by lazy {
+        bridgePackages
+            .firstOrNull { it.packageName == LAWNFEED_PACKAGE }
+            ?.let { it.isAvailable() && it.verifySignature() }
+            ?: false
+    }
     private val prefs by lazy { PreferenceManager.getInstance(context) }
     private val bridgePackages by lazy {
         listOf(
@@ -105,22 +119,21 @@ class FeedBridge(private val context: Context) {
             return info != null && isSigned()
         }
 
-        open fun isSigned(): Boolean {
-            when {
-                BuildConfig.DEBUG -> return true
+        open fun isSigned(): Boolean = BuildConfig.DEBUG || verifySignature()
 
-                Utilities.ATLEAST_P -> {
-                    val info =
-                        context.packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
-                    val signingInfo = info.signingInfo
-                    if (signingInfo!!.hasMultipleSigners()) return false
-                    return signingInfo.signingCertificateHistory.any { it.hashCode() == signatureHash }
-                }
-
-                else -> {
-                    val info = context.packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNATURES)
-                    return if (info.signatures!!.any { it.hashCode() != signatureHash }) false else info.signatures!!.isNotEmpty()
-                }
+        /** The real certificate check, independent of the debug bypass in [isSigned]. */
+        fun verifySignature(): Boolean {
+            if (signatureHash == 0) return false
+            return if (Utilities.ATLEAST_P) {
+                val info =
+                    context.packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+                val signingInfo = info.signingInfo ?: return false
+                !signingInfo.hasMultipleSigners() &&
+                    signingInfo.signingCertificateHistory.any { it.hashCode() == signatureHash }
+            } else {
+                val info = context.packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNATURES)
+                val signatures = info.signatures ?: return false
+                signatures.isNotEmpty() && signatures.all { it.hashCode() == signatureHash }
             }
         }
     }
@@ -154,10 +167,14 @@ class FeedBridge(private val context: Context) {
     ) {
         private const val TAG = "FeedBridge"
         private const val OVERLAY_ACTION = "com.android.launcher3.WINDOW_OVERLAY"
+        private const val LAWNFEED_PACKAGE = "app.lawnchair.lawnfeed"
 
         private val whitelist = mutableMapOf<String, Long?>()
 
         fun initializeWhitelist(context: Context) {
+            // Listed so the provider can be picked in the feed provider preference and so a custom
+            // selection of it passes the whitelist check.
+            whitelist[LAWNFEED_PACKAGE] = 0x60E8FB7DL
             whitelist["com.saulhdev.neofeed"] = getSignatureHash(context, "com.saulhdev.neofeed")
             whitelist["com.nyancatlabs.whisper"] = getSignatureHash(context, "com.nyancatlabs.whisper")
             whitelist["ua.itaysonlab.homefeeder"] = 0x887456ed
