@@ -7,6 +7,8 @@ on:
     branches:
       - foundation/lawnchair-16-dev
       - main
+      - integrate/widgets
+      - integrate/widgetkit
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
