@@ -1481,6 +1481,11 @@ public class Launcher extends StatefulActivity<LauncherState>
         if (hostView == null && !showPendingWidget) {
             // Perform actual inflation because we're live
             hostView = mAppWidgetHolder.createView(appWidgetId, appWidgetInfo);
+            if (hostView == null) {
+                Log.e(TAG, "Unable to create widget view for id " + appWidgetId);
+                mAppWidgetHolder.deleteAppWidgetId(appWidgetId);
+                return;
+            }
         }
 
         if (appWidgetInfo.provider == null) {
@@ -1508,18 +1513,21 @@ public class Launcher extends StatefulActivity<LauncherState>
             // User has selected a widget config and exited the config activity, we can trigger
             // re-inflation of PendingAppWidgetHostView to replace it with
             // LauncherAppWidgetHostView in workspace.
-            completeRestoreAppWidget(appWidgetId, LauncherAppWidgetInfo.RESTORE_COMPLETED);
+            LauncherAppWidgetInfo restoredInfo =
+                    completeRestoreAppWidget(appWidgetId, LauncherAppWidgetInfo.RESTORE_COMPLETED);
 
-            // Show resize frame on the newly inflated LauncherAppWidgetHostView.
+            // Re-inflation may be asynchronous or may have failed; only show the resize frame
+            // when the new host view exists.
             LauncherAppWidgetHostView reInflatedHostView =
                     getWorkspace().getWidgetForAppWidgetId(appWidgetId);
-            showWidgetResizeFrame(
-                    reInflatedHostView,
-                    (LauncherAppWidgetInfo) reInflatedHostView.getTag(),
-                    presenterPos);
-            // We always update widget size after re-inflating PendingAppWidgetHostView
-            WidgetSizes.updateWidgetSizeRanges(
-                    reInflatedHostView, this, itemInfo.spanX, itemInfo.spanY);
+            if (restoredInfo != null && reInflatedHostView != null) {
+                showWidgetResizeFrame(reInflatedHostView, restoredInfo, presenterPos);
+                // We always update widget size after re-inflating PendingAppWidgetHostView
+                WidgetSizes.updateWidgetSizeRanges(
+                        reInflatedHostView, this, itemInfo.spanX, itemInfo.spanY);
+            } else {
+                Log.e(TAG, "Widget " + appWidgetId + " was not re-inflated after configuration");
+            }
             return;
         }
         if (updateWidgetSize) {
