@@ -38,13 +38,18 @@ class OverlayCallbackImpl(private val mLauncher: LawnchairLauncher) :
 
     init {
         val prefs = PreferenceManager2.getInstance(mLauncher)
-        val enableFeed = prefs.enableFeed.firstCached()
+        // A feed page without a provider is an empty swipeable screen, so the flag follows the
+        // bridge rather than the switch alone.
+        val enableFeed = prefs.enableFeed.firstCached() && hasFeedProvider()
         mClient = LauncherClient(
             mLauncher,
             this,
             StaticInteger((if (enableFeed) 1 else 0) or 2 or 4 or 8),
         )
     }
+
+    /** A provider has to resolve, not just be allowed: without one the page would be empty. */
+    private fun hasFeedProvider() = FeedBridge.getInstance(mLauncher).resolveBridge() != null
 
     fun reconnect() {
         mClient.reconnect()
@@ -54,8 +59,9 @@ class OverlayCallbackImpl(private val mLauncher: LawnchairLauncher) :
         // Reconnecting drops the overlay service, and the Google app answers by rebuilding the
         // feed window: the page flashes and loses its scroll position. The launcher pushes the
         // stored preference on every creation, so only reconnect when the flag really changes.
-        if (mClient.isFeedEnabled == enable) return
-        mClient.setEnableFeed(enable)
+        val effective = enable && hasFeedProvider()
+        if (mClient.isFeedEnabled == effective) return
+        mClient.setEnableFeed(effective)
         reconnect()
     }
 
