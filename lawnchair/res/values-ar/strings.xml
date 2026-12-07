@@ -17,4 +17,26 @@
 <resources xmlns:tools="http://schemas.android.com/tools" xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="generic_smartspace_concatenated_desc">%1$s، %2$s</string>
     <string name="accessibility_smartspace_page">الصفحة %1$d من %2$d</string>
+
+    <!-- Widget Studio -->
+    <string name="widget_studio_label">استوديو الودجات</string>
+    <string name="widget_studio_description">بطاقة قابلة للتخصيص تجمع الساعة والطقس والبطارية</string>
+    <string name="widget_studio_title">استوديو الودجات</string>
+    <string name="widget_studio_subtitle">اختر ما تعرضه البطاقة. المعاينة مطابقة تمامًا لما ستعرضه الشاشة الرئيسية.</string>
+    <string name="widget_studio_style">نمط البطاقة</string>
+    <string name="widget_studio_style_filled">ممتلئ</string>
+    <string name="widget_studio_style_tonal">لوني</string>
+    <string name="widget_studio_style_transparent">شفاف</string>
+    <string name="widget_studio_show_date">إظهار التاريخ</string>
+    <string name="widget_studio_show_weather">إظهار الطقس</string>
+    <string name="widget_studio_show_battery">إظهار البطارية</string>
+    <string name="widget_studio_weather_location">موقع الطقس</string>
+    <string name="widget_studio_search">بحث</string>
+    <string name="widget_studio_weather_not_found">لم يتم العثور على المدينة</string>
+    <string name="widget_studio_weather_unset">حدّد مدينة</string>
+    <string name="widget_studio_save">حفظ</string>
+    <!-- Sample values for the widget picker preview; the provider replaces them on first update. -->
+    <string name="widget_studio_preview_temp">24\u00b0</string>
+    <string name="widget_studio_preview_condition">غائم جزئيًا</string>
+    <string name="widget_studio_preview_battery">78%</string>
 </resources>
