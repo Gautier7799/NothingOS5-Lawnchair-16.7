@@ -128,6 +128,11 @@ public class AppsDividerView extends View implements FloatingHeaderRow {
         return false;
     }
 
+    @Override
+    public void onRowVisibilityChanged() {
+        updateDividerType();
+    }
+
     private void updateDividerType() {
         final DividerType dividerType;
         if (!mTabsHidden) {

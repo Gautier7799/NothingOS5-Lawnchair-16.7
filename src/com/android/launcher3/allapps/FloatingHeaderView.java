@@ -108,6 +108,8 @@ public class FloatingHeaderView extends LinearLayout implements
     private boolean mHeaderCollapsed;
     // Whether floating rows like predicted apps are hidden.
     private boolean mFloatingRowsCollapsed;
+    // Guards against re-entrant height updates when a row changes its padding.
+    private boolean mUpdatingExpectedHeight;
     // Total height of all current floating rows. Collapsed rows == 0 height.
     private int mFloatingRowsHeight;
     // Offset of search bar. Adds to the floating view height when multi-line is supported.
@@ -282,19 +284,33 @@ public class FloatingHeaderView extends LinearLayout implements
     }
 
     private void updateExpectedHeight() {
-        updateFloatingRowsHeight();
-        mMaxTranslation = 0;
-        boolean shouldAddSearchBarHeight = mSearchBarOffset > 0 && !Flags.floatingSearchBar();
-        if (shouldAddSearchBarHeight) {
-            mMaxTranslation += mSearchBarOffset;
-        }
-        if (mFloatingRowsCollapsed) {
+        if (mUpdatingExpectedHeight) {
             return;
         }
-        mMaxTranslation += mFloatingRowsHeight;
-        if (!mTabsHidden) {
-            mMaxTranslation += mTabsAdditionalPaddingBottom
-                    + getResources().getDimensionPixelSize(R.dimen.all_apps_tabs_margin_top);
+        mUpdatingExpectedHeight = true;
+        try {
+            // The prediction row can hide without a full setup (for example when predictions
+            // become empty). The divider depends on whether any row above it is still visible,
+            // and keeps padding that would otherwise leave a gap under the search bar.
+            for (FloatingHeaderRow row : mAllRows) {
+                row.onRowVisibilityChanged();
+            }
+            updateFloatingRowsHeight();
+            mMaxTranslation = 0;
+            boolean shouldAddSearchBarHeight = mSearchBarOffset > 0 && !Flags.floatingSearchBar();
+            if (shouldAddSearchBarHeight) {
+                mMaxTranslation += mSearchBarOffset;
+            }
+            if (mFloatingRowsCollapsed) {
+                return;
+            }
+            mMaxTranslation += mFloatingRowsHeight;
+            if (!mTabsHidden) {
+                mMaxTranslation += mTabsAdditionalPaddingBottom
+                        + getResources().getDimensionPixelSize(R.dimen.all_apps_tabs_margin_top);
+            }
+        } finally {
+            mUpdatingExpectedHeight = false;
         }
     }
 
