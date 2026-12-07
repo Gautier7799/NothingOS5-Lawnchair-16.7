@@ -28,7 +28,6 @@ import static com.android.launcher3.allapps.UserProfileManager.STATE_ENABLED;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
-import android.speech.RecognizerIntent;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.widget.ImageView;
@@ -44,12 +43,6 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.RelativeLayout;
 import android.widget.PopupMenu;
-import android.widget.EditText;
-import android.widget.CheckBox;
-import android.app.AlertDialog;
-import org.json.JSONArray;
-import org.json.JSONObject;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
@@ -598,7 +591,7 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         TextView voice = createCaddySearchButton(
-                "Voice", android.R.drawable.ic_btn_speak_now, palette.getAccent(),
+                mActivityContext.getString(R.string.caddy_voice), android.R.drawable.ic_btn_speak_now, palette.getAccent(),
                 palette.getForeground(), palette.getButtonSurface(), palette.getOutline());
         LinearLayout.LayoutParams voiceParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
@@ -607,12 +600,12 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
         voice.setOnClickListener(v -> launchCaddyVoiceSearch());
 
         TextView search = createCaddySearchButton(
-                "Search", android.R.drawable.ic_menu_search, palette.getAccent(),
+                mActivityContext.getString(R.string.caddy_search), android.R.drawable.ic_menu_search, palette.getAccent(),
                 palette.getForeground(), palette.getButtonSurface(), palette.getOutline());
         card.addView(search, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
         search.setOnClickListener(v -> focusCaddyTextSearch(host));
-        host.setContentDescription("Voice search and text search");
+        host.setContentDescription(mActivityContext.getString(R.string.caddy_voice_search_description));
     }
 
     private TextView createCaddySearchButton(
@@ -665,22 +658,18 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
     }
 
     private void launchCaddyVoiceSearch() {
-        Intent voiceIntent = new Intent(RecognizerIntent.ACTION_WEB_SEARCH);
-        voiceIntent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        voiceIntent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak an app or search term");
+        Intent voiceIntent = app.lawnchair.qsb.LawnQsbLayout.getVoiceIntent(mActivityContext);
+        if (voiceIntent == null) {
+            android.widget.Toast.makeText(mActivityContext, R.string.voice_search_unavailable,
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
         try {
             mActivityContext.startActivity(voiceIntent);
         } catch (android.content.ActivityNotFoundException exception) {
-            Intent fallback = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-            fallback.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-            fallback.putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak an app or search term");
-            try {
-                mActivityContext.startActivity(fallback);
-            } catch (android.content.ActivityNotFoundException ignored) {
-                Log.w(TAG, "No voice search activity is available", ignored);
-            }
+            Log.w(TAG, "No voice search activity is available", exception);
+            android.widget.Toast.makeText(mActivityContext, R.string.voice_search_unavailable,
+                    android.widget.Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -718,114 +707,13 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
             }
         }
         if (available.isEmpty()) return;
-
-        LinearLayout content = new LinearLayout(mActivityContext);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(20), dp(8), dp(20), dp(4));
-        EditText nameInput = new EditText(mActivityContext);
-        nameInput.setSingleLine(true);
-        nameInput.setHint("Category name");
-        content.addView(nameInput, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        ScrollView appScroll = new ScrollView(mActivityContext);
-        LinearLayout choices = new LinearLayout(mActivityContext);
-        choices.setOrientation(LinearLayout.VERTICAL);
-        appScroll.addView(choices);
-        content.addView(appScroll, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(320)));
-
-        java.util.ArrayList<String> componentKeys = new java.util.ArrayList<>(available.keySet());
-        java.util.ArrayList<String> selectedKeys = new java.util.ArrayList<>();
-        for (String key : componentKeys) {
-            AppInfo app = available.get(key);
-            CheckBox checkBox = new CheckBox(mActivityContext);
-            checkBox.setText(app.title);
-            checkBox.setTextSize(14);
-            checkBox.setTag(key);
-            choices.addView(checkBox, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            checkBox.setOnCheckedChangeListener((button, checked) -> {
-                if (checked) {
-                    if (!selectedKeys.contains(key)) selectedKeys.add(key);
-                } else {
-                    selectedKeys.remove(key);
-                }
-            });
-        }
-
-        AlertDialog dialog = new AlertDialog.Builder(mActivityContext)
-                .setTitle("Create Caddy category")
-                .setView(content)
-                .setNegativeButton(android.R.string.cancel, null)
-                // Install the positive-button listener after show() so invalid input
-                // does not dismiss the editor before the user can correct it.
-                .setPositiveButton("Create", null)
-                .create();
-        dialog.show();
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String title = nameInput.getText().toString().trim();
-            if (title.isEmpty() || selectedKeys.isEmpty()) {
-                android.widget.Toast.makeText(mActivityContext,
-                        "Enter a name and select at least one app",
-                        android.widget.Toast.LENGTH_SHORT).show();
-                return;
-            }
-            try {
-                android.content.SharedPreferences preferences =
-                        mActivityContext.getSharedPreferences(
-                                "caddy_custom_categories", Context.MODE_PRIVATE);
-                JSONArray categories = new JSONArray(
-                        preferences.getString("categories", "[]"));
-
-                // Category cards are keyed on title, so a duplicate would share its DiffUtil
-                // identity with the existing card and the two could trade contents on refresh.
-                java.util.ArrayList<String> existingTitles = new java.util.ArrayList<>();
-                for (int i = 0; i < categories.length(); i++) {
-                    JSONObject stored = categories.optJSONObject(i);
-                    if (stored != null) existingTitles.add(stored.optString("title"));
-                }
-                if (app.lawnchair.allapps.caddy.CaddyCardIdentity.INSTANCE
-                        .duplicateOf(existingTitles, title) != null) {
-                    android.widget.Toast.makeText(mActivityContext,
-                            "A category with this name already exists",
-                            android.widget.Toast.LENGTH_SHORT).show();
-                    return;
-                }
-
-                JSONObject category = new JSONObject();
-                category.put("title", title);
-                JSONArray apps = new JSONArray();
-                for (String key : selectedKeys) apps.put(key);
-                category.put("apps", apps);
-                categories.put(category);
-
-                // Commit synchronously before rebuilding the drawer. This avoids
-                // rendering from a stale preferences snapshot immediately after Create.
-                boolean saved = preferences.edit()
-                        .putString("categories", categories.toString())
-                        .commit();
-                if (!saved) {
-                    android.widget.Toast.makeText(mActivityContext,
-                            "Could not save category. Please try again.",
-                            android.widget.Toast.LENGTH_SHORT).show();
-                    return;
-                }
-
-                // Re-run the complete apps update pipeline so the new category is
-                // loaded from persistent storage and diffed into the visible drawer.
-                mApps.onAppsUpdated();
-                dialog.dismiss();
-                android.widget.Toast.makeText(mActivityContext,
-                        "Category created",
-                        android.widget.Toast.LENGTH_SHORT).show();
-            } catch (org.json.JSONException exception) {
-                Log.e(TAG, "Unable to save Caddy category", exception);
-                android.widget.Toast.makeText(mActivityContext,
-                        "Could not create category",
-                        android.widget.Toast.LENGTH_SHORT).show();
-            }
-        });
+        app.lawnchair.allapps.caddy.CaddyCategoryEditor.show(
+                mActivityContext,
+                new java.util.ArrayList<>(available.values()),
+                () -> {
+                    mApps.onAppsUpdated();
+                    return kotlin.Unit.INSTANCE;
+                });
     }
 
     private int dp(float value) {
