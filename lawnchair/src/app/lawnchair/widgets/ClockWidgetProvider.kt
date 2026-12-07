@@ -18,7 +18,6 @@ package app.lawnchair.widgets
 
 import android.content.Context
 import android.widget.RemoteViews
-import app.lawnchair.widgets.timeline.WidgetFamily
 import com.android.launcher3.R
 
 /**
@@ -33,7 +32,7 @@ class ClockWidgetProvider : LawnchairWidgetProvider() {
 
     override fun buildRemoteViews(context: Context, appWidgetId: Int): RemoteViews {
         val hero = NativeWidgetPreferences.getHeroClock(context, appWidgetId)
-        val wide = widgetFamily(context, appWidgetId).isAtLeast(WidgetFamily.SYSTEM_MEDIUM)
+        val wide = widgetWidth(context, appWidgetId) >= WIDE_WIDTH_DP
         val layout = when {
             hero -> R.layout.widget_clock_hero
             wide -> R.layout.widget_clock_wide

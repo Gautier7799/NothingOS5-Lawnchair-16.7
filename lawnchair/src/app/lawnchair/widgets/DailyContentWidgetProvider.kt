@@ -22,8 +22,6 @@ import android.content.Context
 import android.content.Intent
 import android.view.View
 import android.widget.RemoteViews
-import app.lawnchair.widgets.timeline.DailyContentTimelineProvider
-import app.lawnchair.widgets.timeline.WidgetTimeline
 import com.android.launcher3.R
 import java.time.LocalDate
 
@@ -58,7 +56,7 @@ abstract class DailyContentWidgetProvider : LawnchairWidgetProvider() {
             context.getString(if (kind == Kind.QUOTE) R.string.widget_quote_label else R.string.widget_fact_label),
         )
 
-        val date = timelineProvider(context, appWidgetId).snapshot(System.currentTimeMillis())
+        val date = LocalDate.now().plusDays(NativeWidgetPreferences.getDailyOffset(context, appWidgetId).toLong())
         val month = date.monthValue
         val day = date.dayOfMonth
         val text: String
@@ -97,12 +95,6 @@ abstract class DailyContentWidgetProvider : LawnchairWidgetProvider() {
         val manager = AppWidgetManager.getInstance(context) ?: return
         runCatching { manager.updateAppWidget(appWidgetId, buildRemoteViews(context, appWidgetId)) }
     }
-
-    override fun timeline(context: Context, appWidgetId: Int): WidgetTimeline<LocalDate> = timelineProvider(context, appWidgetId).timeline(System.currentTimeMillis())
-
-    private fun timelineProvider(context: Context, appWidgetId: Int) = DailyContentTimelineProvider(
-        offsetDays = NativeWidgetPreferences.getDailyOffset(context, appWidgetId),
-    )
 
     private fun advance(context: Context, appWidgetId: Int): PendingIntent {
         val intent = Intent(context, javaClass).setAction(ACTION_NEXT).putExtra(EXTRA_APP_WIDGET_ID, appWidgetId)
