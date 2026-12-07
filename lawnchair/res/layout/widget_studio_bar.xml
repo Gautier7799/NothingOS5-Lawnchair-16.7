@@ -51,7 +51,7 @@
         android:textSize="@dimen/widget_studio_date_text_size"
         android:visibility="gone" />
 
-    <View
+    <FrameLayout
         android:layout_width="0dp"
         android:layout_height="1dp"
         android:layout_weight="1" />

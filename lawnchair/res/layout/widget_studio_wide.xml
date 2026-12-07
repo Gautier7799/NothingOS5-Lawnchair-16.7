@@ -58,7 +58,7 @@
             android:textSize="@dimen/widget_studio_date_text_size" />
     </LinearLayout>
 
-    <View
+    <FrameLayout
         android:id="@+id/studio_hairline"
         android:layout_width="@dimen/widget_studio_hairline_width"
         android:layout_height="match_parent"
@@ -93,7 +93,7 @@
             android:textColor="@color/widget_on_surface_variant"
             android:textSize="@dimen/widget_studio_label_text_size" />
 
-        <View
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1" />
