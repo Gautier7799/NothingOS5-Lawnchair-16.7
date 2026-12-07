@@ -31,6 +31,7 @@ import android.widget.FrameLayout
 import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import app.lawnchair.util.resolveFolderPreviewColor
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.R
@@ -134,12 +135,13 @@ object CaddyCardRenderer {
 
         val makeTitle = {
             val titleView = TextView(context)
-            titleView.text = if (isAddCategory) "+  Add category" else title
+            titleView.text = if (isAddCategory) context.getString(R.string.caddy_add_category) else title
             titleView.setTextColor(foreground)
             titleView.textSize = if (fitGridToHost) 17f else 14f
             titleView.typeface = Typeface.DEFAULT_BOLD
             titleView.maxLines = 1
             titleView.ellipsize = TextUtils.TruncateAt.END
+            if (isAddCategory) titleView.gravity = Gravity.CENTER
             titleView
         }
         // The "+ Add" card is an action, not a category preview, so its label always sits on top.
@@ -154,20 +156,40 @@ object CaddyCardRenderer {
         }
 
         if (isAddCategory) {
-            val addHint = TextView(context)
-            addHint.text = "＋"
-            addHint.setTextColor(foreground)
-            addHint.textSize = 38f
-            addHint.gravity = Gravity.CENTER
+            card.gravity = Gravity.CENTER_HORIZONTAL
+            val onAccent = if (ColorUtils.calculateLuminance(accent) > 0.5) Color.BLACK else Color.WHITE
+            val addBadge = TextView(context)
+            addBadge.text = "+"
+            addBadge.setTextColor(onAccent)
+            addBadge.textSize = 32f
+            addBadge.typeface = Typeface.DEFAULT_BOLD
+            addBadge.gravity = Gravity.CENTER
+            val badgeBackground = GradientDrawable()
+            badgeBackground.shape = GradientDrawable.OVAL
+            badgeBackground.setColor(accent)
+            addBadge.background = badgeBackground
             card.addView(
-                addHint,
+                addBadge,
+                LinearLayout.LayoutParams(dp(context, 56f), dp(context, 56f)).apply {
+                    topMargin = dp(context, 10f)
+                    gravity = Gravity.CENTER_HORIZONTAL
+                },
+            )
+            val addSubtitle = TextView(context)
+            addSubtitle.text = context.getString(R.string.caddy_add_category_description)
+            addSubtitle.setTextColor(CaddyMaterialYou.onSurfaceVariant(context))
+            addSubtitle.textSize = 12f
+            addSubtitle.gravity = Gravity.CENTER
+            addSubtitle.maxLines = 2
+            addSubtitle.ellipsize = TextUtils.TruncateAt.END
+            card.addView(
+                addSubtitle,
                 LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    0,
-                    1f,
-                ),
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { topMargin = dp(context, 8f) },
             )
-            host.contentDescription = "Add a custom app category"
+            host.contentDescription = context.getString(R.string.caddy_add_category_description)
             return
         }
 

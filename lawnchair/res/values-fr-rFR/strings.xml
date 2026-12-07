@@ -118,6 +118,27 @@
     <string name="wallpapers">Fonds d\'écran</string>
     <string name="caddy_beta">Caddy (bêta)</string>
     <string name="caddy">Catégorisé</string>
+    <string name="caddy_create_category">Créer une catégorie</string>
+    <string name="caddy_create_category_subtitle">Regroupez des applis dans votre propre catégorie du tiroir</string>
+    <string name="caddy_category_name_hint">Nom de la catégorie</string>
+    <string name="caddy_search_apps_hint">Rechercher des applis</string>
+    <string name="caddy_create">Créer</string>
+    <string name="caddy_cancel">Annuler</string>
+    <string name="caddy_category_exists">Une catégorie portant ce nom existe déjà</string>
+    <string name="caddy_category_created">Catégorie créée</string>
+    <string name="caddy_category_save_failed">Impossible d\'enregistrer la catégorie. Réessayez.</string>
+    <string name="caddy_category_needs_name_and_app">Saisissez un nom et sélectionnez au moins une appli</string>
+    <string name="caddy_add_category">Ajouter une catégorie</string>
+    <string name="caddy_add_category_description">Créer une catégorie d\'applis personnalisée</string>
+    <string name="caddy_voice">Voix</string>
+    <string name="caddy_search">Rechercher</string>
+    <string name="caddy_voice_search_description">Recherche vocale et textuelle</string>
+    <string name="voice_search_prompt">Dites un nom d\'appli ou un terme de recherche</string>
+    <string name="voice_search_unavailable">Aucune appli de recherche vocale n\'est disponible</string>
+    <plurals name="caddy_selected_apps">
+        <item quantity="one">%d appli sélectionnée</item>
+        <item quantity="other">%d applis sélectionnées</item>
+    </plurals>
     <string name="app_drawer_folder">Dossiers du tiroir des applis</string>
     <string name="selected_apps">Applis sélectionnées</string>
     <string name="add_apps">Ajouter des applis</string>

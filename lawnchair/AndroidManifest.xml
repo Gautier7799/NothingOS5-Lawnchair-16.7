@@ -61,6 +61,18 @@
          clients that are not signed as a Google launcher. -->
     <queries>
         <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.action.WEB_SEARCH" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VOICE_COMMAND" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.ASSIST" />
+        </intent>
+        <intent>
             <action android:name="com.android.launcher3.WINDOW_OVERLAY" />
             <data android:scheme="app" />
         </intent>
