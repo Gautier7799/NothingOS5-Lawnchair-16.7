@@ -216,11 +216,14 @@ public class LauncherClient {
     public final void onStop() {
         if (!mDestroyed) {
             mLauncherService.setStopped(true);
-            // Nothing else on purpose. Reporting a stopped activity (state 0) makes the feed
-            // provider drop its overlay window: the Google app in some versions, and bridges
-            // such as lawnfeed always. The window is rebuilt from scratch on the next start,
-            // which is the white flash seen when swiping to the page again. The paused state
-            // sent by onPause() is enough, and the window is invisible while we are stopped.
+            mBaseService.disconnect();
+            mActivityState &= -2;
+            if (!(mOverlay == null || mLayoutParams == null)) {
+                try {
+                    mOverlay.setActivityState(mActivityState);
+                } catch (RemoteException ignored) {
+                }
+            }
         }
     }
 

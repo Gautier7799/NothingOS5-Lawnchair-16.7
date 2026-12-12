@@ -36,21 +36,7 @@ import com.kieronquinn.app.smartspacer.sdk.SmartspacerConstants
 
 class FeedBridge(private val context: Context) {
 
-    /**
-     * Release builds trust the platform check; debug builds are debuggable by definition, so the
-     * official provider is verified by signature before it is allowed to switch the feed on there.
-     * Without this a debug APK resolved no bridge at all and the minus one page stayed empty.
-     */
-    private val shouldUseFeed: Boolean
-        get() = context.applicationInfo.flags and (FLAG_DEBUGGABLE or FLAG_SYSTEM) == 0 ||
-            verifiedLawnfeedInstalled
-
-    private val verifiedLawnfeedInstalled: Boolean by lazy {
-        bridgePackages
-            .firstOrNull { it.packageName == LAWNFEED_PACKAGE }
-            ?.let { it.isAvailable() && it.verifySignature() }
-            ?: false
-    }
+    private val shouldUseFeed = context.applicationInfo.flags and (FLAG_DEBUGGABLE or FLAG_SYSTEM) == 0
     private val prefs by lazy { PreferenceManager.getInstance(context) }
     private val bridgePackages by lazy {
         listOf(
