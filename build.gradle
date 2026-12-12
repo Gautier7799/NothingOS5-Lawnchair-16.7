@@ -275,6 +275,9 @@ android {
             keyPassword keystoreProperties['keyPassword']
             storeFile rootProject.file(keystoreProperties['storeFile'])
             storePassword keystoreProperties['storePassword']
+            if (keystoreProperties['storeType']) {
+                storeType = keystoreProperties['storeType']
+            }
         }
     } catch (Exception ignored) {
         releaseSigning = signingConfigs.debug
