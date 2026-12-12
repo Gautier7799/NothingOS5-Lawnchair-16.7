@@ -136,8 +136,10 @@ jobs:
             echo "::error::No release APK found in the artifact"
             exit 1
           fi
+          SAFE_APK="Lawnchair.16.Dev.${GITHUB_RUN_NUMBER}.github.release.apk"
+          cp "$APK" "$SAFE_APK"
           TAG="v16.Dev.${GITHUB_RUN_NUMBER}-$(date -u +%Y%m%d)"
-          SHA256=$(sha256sum "$APK" | cut -d' ' -f1)
+          SHA256=$(sha256sum "$SAFE_APK" | cut -d' ' -f1)
           {
             echo "Automated build from \`${GITHUB_SHA}\` (run [#${GITHUB_RUN_NUMBER}](https://github.com/${REPO}/actions/runs/${GITHUB_RUN_ID}))."
             echo
@@ -149,7 +151,7 @@ jobs:
             echo
             echo "This build was produced by an AI agent (OpenHands) on behalf of @${GITHUB_REPOSITORY_OWNER}."
           } > release-notes.md
-          gh release create "$TAG" "$APK" \
+          gh release create "$TAG" "$SAFE_APK" \
             --repo "$REPO" \
             --title "Lawnchair 16.Dev (#${GITHUB_RUN_NUMBER})" \
             --notes-file release-notes.md \
