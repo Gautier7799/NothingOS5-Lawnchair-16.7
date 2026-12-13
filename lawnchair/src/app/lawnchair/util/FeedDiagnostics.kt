@@ -26,6 +26,7 @@ import app.lawnchair.FeedBridge
 import app.lawnchair.nexuslauncher.OverlayCallbackImpl
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.preferences2.PreferenceManager2
+import com.google.android.libraries.launcherclient.FeedLog
 import com.google.android.libraries.launcherclient.LauncherClientService
 import com.patrykmichalik.opto.core.firstBlocking
 
@@ -64,6 +65,9 @@ object FeedDiagnostics {
                     "serviceState=${client.serviceState} overlay=${client.hasOverlay()}"
             },
         )
+        appendLine()
+        appendLine("Lifecycle log:")
+        append(FeedLog.dump().ifEmpty { "(empty)\n" })
     }
 
     fun share(context: Context) {

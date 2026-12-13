@@ -32,11 +32,13 @@ public class LauncherClientService extends BaseClientService {
 
     @Override
     public void onServiceConnected(ComponentName name, IBinder service) {
+        FeedLog.log("LauncherClientService", "onServiceConnected " + name);
         setClient(ILauncherOverlay.Stub.asInterface(service));
     }
 
     @Override
     public void onServiceDisconnected(ComponentName name) {
+        FeedLog.log("LauncherClientService", "onServiceDisconnected " + name);
         setClient(null);
         cleanUp();
     }

@@ -23,10 +23,15 @@ public class BaseClientService implements ServiceConnection {
 
     public final boolean connect() {
         if (!mConnected) {
+            boolean useBridge = FeedBridge.useBridge(mContext);
+            android.content.Intent intent = LauncherClient.getIntent(mContext, useBridge);
+            FeedLog.log("BaseClientService", "connect pkg=" + intent.getPackage()
+                    + " bridge=" + useBridge + " impl=" + mBridge.getClass().getSimpleName());
             try {
-                mConnected = mContext.bindService(LauncherClient.getIntent(mContext,
-                        FeedBridge.useBridge(mContext)), mBridge, mFlags);
+                mConnected = mContext.bindService(intent, mBridge, mFlags);
+                FeedLog.log("BaseClientService", "bindService=" + mConnected);
             } catch (Throwable e) {
+                FeedLog.log("BaseClientService", "bindService FAILED " + e);
                 Log.e("LauncherClient", "Unable to connect to overlay service", e);
             }
         }

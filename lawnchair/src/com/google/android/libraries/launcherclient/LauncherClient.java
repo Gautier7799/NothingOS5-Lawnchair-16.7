@@ -80,6 +80,7 @@ public class LauncherClient {
 
         @Override
         public final void overlayStatusChanged(int i) {
+            FeedLog.log("OverlayCallback", "status=" + i);
             Message.obtain(mUIHandler, 4, i, 0).sendToTarget();
         }
 
@@ -124,6 +125,8 @@ public class LauncherClient {
         mScrollCallback = scrollCallback;
         mBaseService = new BaseClientService(activity, Context.BIND_AUTO_CREATE | Context.BIND_IMPORTANT);
         mFlags = flags.mData;
+        FeedLog.log("LauncherClient", "init feed=" + isFeedEnabled()
+                + " useBridge=" + FeedBridge.useBridge(activity));
 
         mLauncherService = LauncherClientService.getInstance(activity);
         mLauncherService.mClient = new WeakReference<>(this);
@@ -211,6 +214,7 @@ public class LauncherClient {
 
     public final void onStart() {
         if (!mDestroyed) {
+            FeedLog.log("LauncherClient", "onStart");
             mLauncherService.setStopped(false);
             connect();
             mActivityState |= 1;
@@ -225,6 +229,7 @@ public class LauncherClient {
 
     public final void onStop() {
         if (!mDestroyed) {
+            FeedLog.log("LauncherClient", "onStop");
             mLauncherService.setStopped(true);
             mBaseService.disconnect();
             mActivityState &= -2;
@@ -255,6 +260,7 @@ public class LauncherClient {
     }
 
     private void connect() {
+        FeedLog.log("LauncherClient", "connect");
         if (!mDestroyed && (!mLauncherService.connect() || !mBaseService.connect())) {
             mActivity.runOnUiThread(() -> setServiceState(0));
         }
@@ -422,6 +428,7 @@ public class LauncherClient {
 
     void setServiceState(int serviceState) {
         if (mServiceState != serviceState) {
+            FeedLog.log("LauncherClient", "state=" + serviceState);
             mServiceState = serviceState;
             mScrollCallback.onServiceStateChanged((serviceState & 1) != 0);
         }
