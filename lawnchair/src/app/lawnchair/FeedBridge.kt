@@ -198,8 +198,8 @@ class FeedBridge(private val context: Context) {
 
         @JvmStatic
         fun useBridge(context: Context) = getInstance(context).let {
-        it.shouldUseFeed || it.customBridgeAvailable() || it.autoBridgeOrNull() != null
-    }
+            it.shouldUseFeed || it.customBridgeAvailable() || it.autoBridgeOrNull() != null
+        }
     }
 
     init {
