@@ -67,6 +67,7 @@
         <package android:name="com.google.android.googlequicksearchbox" />
         <package android:name="com.google.android.apps.nexuslauncher" />
         <package android:name="app.lawnchair.lawnfeed" />
+        <package android:name="amirz.aidlbridge" />
     </queries>
 
     <application>

@@ -37,6 +37,7 @@ import com.patrykmichalik.opto.core.firstBlocking
 object FeedDiagnostics {
 
     private const val LAWNFEED = "app.lawnchair.lawnfeed"
+    private const val AIDL_BRIDGE = "amirz.aidlbridge"
     private const val GOOGLE_APP = "com.google.android.googlequicksearchbox"
     private const val PIXEL_LAUNCHER = "com.google.android.apps.nexuslauncher"
     private const val OVERLAY_ACTION = "com.android.launcher3.WINDOW_OVERLAY"
@@ -49,6 +50,12 @@ object FeedDiagnostics {
         appendLine("  overlay service: ${overlayService(context, LAWNFEED)}")
         appendLine("Google app: ${describePackage(context, GOOGLE_APP)}")
         appendLine("Pixel launcher: ${describePackage(context, PIXEL_LAUNCHER)}")
+        appendLine("AIDLBridge: ${describePackage(context, AIDL_BRIDGE)}")
+        appendLine()
+        val providers = FeedBridge.getAvailableProviders(context)
+            .map { it.packageName }
+            .sorted()
+        appendLine("providers: ${if (providers.isEmpty()) "(none)" else providers.joinToString()}")
         appendLine()
         val bridge = FeedBridge.getInstance(context).resolveBridge()
         appendLine("resolveBridge(): ${bridge?.packageName ?: "null"}")

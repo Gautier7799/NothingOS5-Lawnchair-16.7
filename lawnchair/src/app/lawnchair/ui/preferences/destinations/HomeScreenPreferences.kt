@@ -144,7 +144,7 @@ fun HomeScreenPreferences(
                 description = if (feedAvailable) null else stringResource(id = R.string.minus_one_unavailable),
                 enabled = feedAvailable,
             )
-            ExpandAndShrink(visible = feedAvailable && enableFeedAdapter.state.value) {
+            ExpandAndShrink(visible = feedAvailable) {
                 FeedPreference()
                 ClickablePreference(
                     label = "Feed diagnostics",
