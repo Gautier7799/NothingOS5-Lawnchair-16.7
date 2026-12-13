@@ -18,8 +18,6 @@ package app.lawnchair
 
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE
-import android.content.pm.ApplicationInfo.FLAG_SYSTEM
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Process
@@ -36,7 +34,10 @@ import com.kieronquinn.app.smartspacer.sdk.SmartspacerConstants
 
 class FeedBridge(private val context: Context) {
 
-    private val shouldUseFeed = context.applicationInfo.flags and (FLAG_DEBUGGABLE or FLAG_SYSTEM) == 0
+    // The Google app 17.83.19 no longer answers the Lawnfeed bridge, so default to the Google
+    // app directly. A provider picked in the feed settings still takes precedence through
+    // customBridgeAvailable().
+    private val shouldUseFeed = false
     private val prefs by lazy { PreferenceManager.getInstance(context) }
     private val bridgePackages by lazy {
         listOf(
