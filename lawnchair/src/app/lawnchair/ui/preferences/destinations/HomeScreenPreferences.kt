@@ -142,7 +142,6 @@ fun HomeScreenPreferences(
                 adapter = enableFeedAdapter,
                 label = stringResource(id = R.string.minus_one_enable),
                 description = if (feedAvailable) null else stringResource(id = R.string.minus_one_unavailable),
-                enabled = feedAvailable,
             )
             ExpandAndShrink(visible = feedAvailable) {
                 FeedPreference()

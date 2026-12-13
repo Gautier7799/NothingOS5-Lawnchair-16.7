@@ -52,9 +52,22 @@ class FeedBridge(private val context: Context) {
         val feedProvider = customPackage.toBoolean()
         return when {
             customBridge != null -> customBridge
-            !shouldUseFeed && !feedProvider -> null
+            !shouldUseFeed && !feedProvider -> autoBridgeOrNull()
             else -> bridgePackages.firstOrNull { it.isAvailable() }
         }
+    }
+
+    /**
+     * Picks a bridge the Google app accepts when the user has not chosen one: AIDLBridge first,
+     * then Lawnfeed, then any overlay service the system reports.
+     */
+    private fun autoBridgeOrNull(): BridgeInfo? {
+        val candidates = listOf(AIDL_BRIDGE_PACKAGE, LAWNFEED_PACKAGE) +
+            getAvailableProviders(context).map { it.packageName }.toList()
+        return candidates
+            .distinct()
+            .mapNotNull { pkg -> CustomBridgeInfo(pkg).takeIf { it.isAvailable() } }
+            .firstOrNull()
     }
 
     private fun customBridgeOrNull(customPackage: String = prefs.feedProvider.get()): CustomBridgeInfo? {
@@ -155,6 +168,7 @@ class FeedBridge(private val context: Context) {
         private const val TAG = "FeedBridge"
         private const val OVERLAY_ACTION = "com.android.launcher3.WINDOW_OVERLAY"
         private const val LAWNFEED_PACKAGE = "app.lawnchair.lawnfeed"
+        private const val AIDL_BRIDGE_PACKAGE = "amirz.aidlbridge"
 
         private val whitelist = mutableMapOf<String, Long?>()
 
@@ -183,7 +197,9 @@ class FeedBridge(private val context: Context) {
             .filter { getInstance(context).CustomBridgeInfo(it.packageName).isSigned() }
 
         @JvmStatic
-        fun useBridge(context: Context) = getInstance(context).let { it.shouldUseFeed || it.customBridgeAvailable() }
+        fun useBridge(context: Context) = getInstance(context).let {
+        it.shouldUseFeed || it.customBridgeAvailable() || it.autoBridgeOrNull() != null
+    }
     }
 
     init {
