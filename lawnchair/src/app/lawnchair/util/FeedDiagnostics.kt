@@ -61,7 +61,7 @@ object FeedDiagnostics {
                 "LauncherClient: null"
             } else {
                 "LauncherClient: feedEnabled=${client.isFeedEnabled} " +
-                    "serviceState=${client.serviceState} overlay=${client.hasOverlay}"
+                    "serviceState=${client.serviceState} overlay=${client.hasOverlay()}"
             },
         )
     }
