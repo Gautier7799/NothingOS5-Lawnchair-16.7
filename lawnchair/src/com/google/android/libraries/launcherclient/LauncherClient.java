@@ -160,6 +160,11 @@ public class LauncherClient {
         return mServiceState;
     }
 
+    /** True once the overlay binder has been handed over by the provider. */
+    public boolean hasOverlay() {
+        return mOverlay != null;
+    }
+
     public final void onAttachedToWindow() {
         if (!mDestroyed) {
             setLayoutParams(mActivity.getWindow().getAttributes());

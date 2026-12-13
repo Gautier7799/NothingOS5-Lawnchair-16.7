@@ -71,6 +71,7 @@ fun HomeScreenPreferences(
     val prefs = preferenceManager()
     val prefs2 = preferenceManager2()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     PreferenceLayout(
         label = stringResource(id = R.string.home_screen_label),
         backArrowVisible = !LocalIsExpandedScreen.current,
@@ -134,7 +135,7 @@ fun HomeScreenPreferences(
                 )
             }
         }
-        val feedAvailable = OverlayCallbackImpl.minusOneAvailable(LocalContext.current)
+        val feedAvailable = OverlayCallbackImpl.minusOneAvailable(context)
         val enableFeedAdapter = prefs2.enableFeed.getAdapter()
         PreferenceGroup(heading = stringResource(id = R.string.minus_one)) {
             SwitchPreference(
@@ -148,7 +149,7 @@ fun HomeScreenPreferences(
                 ClickablePreference(
                     label = "Feed diagnostics",
                     subtitle = "Share the feed state when reporting a problem",
-                    onClick = { FeedDiagnostics.share(LocalContext.current) },
+                    onClick = { FeedDiagnostics.share(context) },
                 )
             }
         }
