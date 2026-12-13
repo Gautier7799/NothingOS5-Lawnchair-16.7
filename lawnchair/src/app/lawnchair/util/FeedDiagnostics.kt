@@ -54,6 +54,7 @@ object FeedDiagnostics {
         appendLine()
         val providers = FeedBridge.getAvailableProviders(context)
             .map { it.packageName }
+            .toList()
             .sorted()
         appendLine("providers: ${if (providers.isEmpty()) "(none)" else providers.joinToString()}")
         appendLine()
