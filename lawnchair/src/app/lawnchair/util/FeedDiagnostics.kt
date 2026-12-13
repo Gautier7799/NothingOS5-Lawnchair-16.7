@@ -113,6 +113,5 @@ object FeedDiagnostics {
         "error: ${e.javaClass.simpleName}: ${e.message}"
     }
 
-    private fun isDebuggable(context: Context): Boolean =
-        (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+    private fun isDebuggable(context: Context): Boolean = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 }
