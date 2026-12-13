@@ -53,6 +53,7 @@ import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.navigation.HomeScreenGrid
+import app.lawnchair.util.FeedDiagnostics
 import app.lawnchair.util.collectAsStateBlocking
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
@@ -144,6 +145,11 @@ fun HomeScreenPreferences(
             )
             ExpandAndShrink(visible = feedAvailable && enableFeedAdapter.state.value) {
                 FeedPreference()
+                ClickablePreference(
+                    label = "Feed diagnostics",
+                    subtitle = "Share the feed state when reporting a problem",
+                    onClick = { FeedDiagnostics.share(LocalContext.current) },
+                )
             }
         }
         PreferenceGroup(heading = stringResource(R.string.style)) {

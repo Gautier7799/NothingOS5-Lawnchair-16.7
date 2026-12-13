@@ -155,6 +155,11 @@ public class LauncherClient {
         return OverlayClientFlags.isFeedEnabled(mFlags);
     }
 
+    /** 0 = disconnected, 1 = connecting, 2 = connected. Used by the feed diagnostics screen. */
+    public int getServiceState() {
+        return mServiceState;
+    }
+
     public final void onAttachedToWindow() {
         if (!mDestroyed) {
             setLayoutParams(mActivity.getWindow().getAttributes());
