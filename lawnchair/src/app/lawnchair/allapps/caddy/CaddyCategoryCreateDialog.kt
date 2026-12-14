@@ -91,7 +91,7 @@ object CaddyCategoryCreateDialog {
                 setPadding(0, dp(4), 0, dp(4))
             }
             val icon = ImageView(context).apply {
-                setImageDrawable(app.icon)
+                setImageDrawable(app.newIcon(context))
             }
             row.addView(icon, LinearLayout.LayoutParams(dp(40), dp(40)))
             val label = TextView(context).apply {
