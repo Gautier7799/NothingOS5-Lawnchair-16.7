@@ -5,8 +5,8 @@ on:
   push:
     branches:
       - foundation/lawnchair-16-dev
+      - feature/lawnchair-idroid-polish-20261214
     paths-ignore:
-      - '.github/**'
       - '**.md'
 
 permissions:
@@ -19,7 +19,7 @@ jobs:
       - name: Checkout source with submodules
         uses: actions/checkout@v4
         with:
-          ref: foundation/lawnchair-16-dev
+          ref: ${{ github.ref }}
           submodules: recursive
       - name: Set up Java 21
         uses: actions/setup-java@v4
