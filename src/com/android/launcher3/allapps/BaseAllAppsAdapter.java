@@ -155,6 +155,9 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
         public List<AppInfo> caddyApps;
         public boolean caddyIsSearchActions;
         public boolean caddyIsAddCategory;
+        public boolean caddyIsAppShortcut;
+        public String caddyShortcutPackage;
+        public String caddyShortcutClass;
         public Runnable caddyOpenAction;
 
         /**
@@ -202,6 +205,18 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
             return item;
         }
 
+        /** A Caddy card that opens another app (for example iDroid) instead of a category. */
+        public static AdapterItem asCaddyAppShortcut(String title, String packageName,
+                String className) {
+            AdapterItem item = new AdapterItem(VIEW_TYPE_CADDY_CATEGORY);
+            item.caddyTitle = title;
+            item.caddyIsAppShortcut = true;
+            item.caddyShortcutPackage = packageName;
+            item.caddyShortcutClass = className;
+            item.caddyApps = new ArrayList<>();
+            return item;
+        }
+
         public static AdapterItem asCaddySearchActions() {
             AdapterItem item = new AdapterItem(VIEW_TYPE_CADDY_CATEGORY);
             item.caddyTitle = "Search";
@@ -242,7 +257,7 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
          */
         public String caddyIdentity() {
             return app.lawnchair.allapps.caddy.CaddyCardIdentity.INSTANCE.of(
-                    caddyIsSearchActions, caddyIsAddCategory, caddyTitle);
+                    caddyIsSearchActions, caddyIsAddCategory, caddyIsAppShortcut, caddyTitle);
         }
 
         /**
@@ -261,7 +276,8 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                                 caddyApps, other.caddyApps,
                                 app.lawnchair.allapps.caddy.CaddyCategoryEngine.INSTANCE::appContentKey)
                         && caddyIsSearchActions == other.caddyIsSearchActions
-                        && caddyIsAddCategory == other.caddyIsAddCategory;
+                        && caddyIsAddCategory == other.caddyIsAddCategory
+                        && caddyIsAppShortcut == other.caddyIsAppShortcut;
             }
             return itemInfo == null && other.itemInfo == null;
         }
@@ -494,6 +510,8 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 }
                 if (caddyItem.caddyIsSearchActions) {
                     bindCaddySearchActionsCard((FrameLayout) holder.itemView);
+                } else if (caddyItem.caddyIsAppShortcut) {
+                    bindCaddyAppShortcutCard((FrameLayout) holder.itemView, caddyItem);
                 } else {
                     bindIndependentCaddyCard((FrameLayout) holder.itemView, caddyItem);
                 }
@@ -681,6 +699,74 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
             } catch (android.content.ActivityNotFoundException ignored) {
                 Log.w(TAG, "No voice search activity is available", ignored);
             }
+        }
+    }
+
+    /**
+     * Renders a Caddy card that opens another app (for example iDroid) instead of a category.
+     * The card shows the target app's icon and label, and the whole surface is the tap target.
+     */
+    private void bindCaddyAppShortcutCard(FrameLayout host, AdapterItem item) {
+        host.removeAllViews();
+        host.setPadding(dp(4), dp(4), dp(4), dp(4));
+
+        app.lawnchair.allapps.caddy.CaddyMaterialYou.SearchCardPalette palette =
+                app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE
+                        .searchCardPalette(mActivityContext);
+
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(palette.getSurface());
+        background.setCornerRadius(dp(28));
+        background.setStroke(dp(1), palette.getOutline());
+
+        LinearLayout card = new LinearLayout(mActivityContext);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER);
+        card.setPadding(dp(12), dp(12), dp(12), dp(12));
+        card.setBackground(background);
+        card.setClickable(true);
+        card.setFocusable(true);
+        host.addView(card, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        ImageView icon = new ImageView(mActivityContext);
+        if (item.caddyShortcutPackage != null) {
+            try {
+                icon.setImageDrawable(mActivityContext.getPackageManager()
+                        .getApplicationIcon(item.caddyShortcutPackage));
+            } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
+                // The target app was uninstalled; the card disappears on the next refresh.
+            }
+        }
+        card.addView(icon, new LinearLayout.LayoutParams(dp(56), dp(56)));
+
+        TextView label = new TextView(mActivityContext);
+        label.setText(item.caddyTitle);
+        label.setTextColor(palette.getForeground());
+        label.setTextSize(15);
+        label.setTypeface(android.graphics.Typeface.create(
+                "sans-serif-medium", android.graphics.Typeface.NORMAL));
+        label.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        labelParams.topMargin = dp(10);
+        card.addView(label, labelParams);
+
+        card.setOnClickListener(v -> openCaddyAppShortcut(item));
+        host.setContentDescription(item.caddyTitle);
+    }
+
+    private void openCaddyAppShortcut(AdapterItem item) {
+        if (item.caddyShortcutPackage == null || item.caddyShortcutClass == null) return;
+        Intent intent = new Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .setComponent(new android.content.ComponentName(
+                        item.caddyShortcutPackage, item.caddyShortcutClass))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            mActivityContext.startActivity(intent);
+        } catch (android.content.ActivityNotFoundException exception) {
+            Log.w(TAG, "Unable to open " + item.caddyShortcutPackage, exception);
         }
     }
 

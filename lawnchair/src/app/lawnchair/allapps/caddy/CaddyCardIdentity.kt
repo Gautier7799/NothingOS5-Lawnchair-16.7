@@ -33,6 +33,7 @@ package app.lawnchair.allapps.caddy
 object CaddyCardIdentity {
 
     const val CATEGORY_PREFIX = "category:"
+    const val APP_SHORTCUT_PREFIX = "app-shortcut:"
 
     /**
      * Identity of a category card. The title is trimmed so whitespace cannot split a card.
@@ -48,9 +49,18 @@ object CaddyCardIdentity {
      * The utility cards are checked first: the "Add category" card carries a title too, so testing
      * the title first would file it as an ordinary category named "Add category".
      */
-    fun of(isSearchActions: Boolean, isAddCategory: Boolean, title: CharSequence?): String = when {
+    fun of(isSearchActions: Boolean, isAddCategory: Boolean, title: CharSequence?): String =
+        of(isSearchActions, isAddCategory, false, title)
+
+    fun of(
+        isSearchActions: Boolean,
+        isAddCategory: Boolean,
+        isAppShortcut: Boolean,
+        title: CharSequence?,
+    ): String = when {
         isSearchActions -> "search-actions"
         isAddCategory -> "add-category"
+        isAppShortcut -> APP_SHORTCUT_PREFIX + title?.toString().orEmpty().trim()
         else -> category(title)
     }
 

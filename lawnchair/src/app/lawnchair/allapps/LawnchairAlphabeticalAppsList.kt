@@ -8,6 +8,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import app.lawnchair.data.folder.FolderEntry
 import app.lawnchair.data.folder.model.FolderViewModel
+import app.lawnchair.idroid.IdroidLauncher
 import app.lawnchair.launcher
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.preferences2.PreferenceManager2
@@ -179,8 +180,21 @@ class LawnchairAlphabeticalAppsList<T>(
             mAdapterItems.add(AdapterItem.asCaddyAddCategory { updateAdapterItems() })
             position++
 
+            // iDroid runs iOS inside an ordinary app; expose it as a Caddy card when installed.
+            if (IdroidLauncher.isInstalled(context)) {
+                mAdapterItems.add(
+                    AdapterItem.asCaddyAppShortcut(
+                        "iOS",
+                        IdroidLauncher.PACKAGE,
+                        IdroidLauncher.MAIN_ACTIVITY,
+                    ),
+                )
+                position++
+            }
+
             // Keep Search in the final right-hand card slot in the two-column layout.
-            val categoryCardCount = customCategories.size + caddyCategories.size + 1
+            val categoryCardCount = customCategories.size + caddyCategories.size + 1 +
+                if (IdroidLauncher.isInstalled(context)) 1 else 0
             if (categoryCardCount % 2 == 0) {
                 mAdapterItems.add(AdapterItem.asCaddySpacer())
                 position++
