@@ -41,10 +41,10 @@ internal class LauncherFrameHint(
     private val frameMetricsListener =
         Window.OnFrameMetricsAvailableListener { _, frameMetrics, _ ->
             val actualDuration =
-                frameMetrics.getMetric(FrameMetrics.INPUT_HANDLING_DURATION) +
-                    frameMetrics.getMetric(FrameMetrics.ANIMATION_DURATION) +
-                    frameMetrics.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION) +
-                    frameMetrics.getMetric(FrameMetrics.DRAW_DURATION)
+                frameMetrics.getMetric(FrameMetrics.INPUT_HANDLING_DURATION).coerceAtLeast(0L) +
+                    frameMetrics.getMetric(FrameMetrics.ANIMATION_DURATION).coerceAtLeast(0L) +
+                    frameMetrics.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION).coerceAtLeast(0L) +
+                    frameMetrics.getMetric(FrameMetrics.DRAW_DURATION).coerceAtLeast(0L)
             if (actualDuration > 0L && actualDuration < MAX_FRAME_DURATION_NS) {
                 val currentTarget = getTargetDuration()
                 if (currentTarget != targetDurationNs) {
