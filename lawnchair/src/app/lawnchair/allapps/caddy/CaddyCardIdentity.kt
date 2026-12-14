@@ -49,8 +49,7 @@ object CaddyCardIdentity {
      * The utility cards are checked first: the "Add category" card carries a title too, so testing
      * the title first would file it as an ordinary category named "Add category".
      */
-    fun of(isSearchActions: Boolean, isAddCategory: Boolean, title: CharSequence?): String =
-        of(isSearchActions, isAddCategory, false, title)
+    fun of(isSearchActions: Boolean, isAddCategory: Boolean, title: CharSequence?): String = of(isSearchActions, isAddCategory, false, title)
 
     fun of(
         isSearchActions: Boolean,

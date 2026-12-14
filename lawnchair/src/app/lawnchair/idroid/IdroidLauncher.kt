@@ -35,8 +35,7 @@ object IdroidLauncher {
     private const val SETTINGS_SHORTCUT_ID = "settings"
     private const val TAG = "IdroidLauncher"
 
-    fun isInstalled(context: Context): Boolean =
-        context.packageManager.getLaunchIntentForPackage(PACKAGE) != null
+    fun isInstalled(context: Context): Boolean = context.packageManager.getLaunchIntentForPackage(PACKAGE) != null
 
     fun open(context: Context): Boolean {
         val intent = Intent(Intent.ACTION_MAIN).apply {
