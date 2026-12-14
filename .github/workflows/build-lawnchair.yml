@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: lawnchair-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-debug-apk:
     runs-on: ubuntu-latest
@@ -29,9 +33,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
       - name: Compile performance benchmark tests
-        run: ./gradlew :baseline-profile:assembleLawnWithQuickstepGithubDebugAndroidTest --stacktrace
+        run: ./gradlew :baseline-profile:assembleLawnWithQuickstepGithubDebugAndroidTest --max-workers=2 --stacktrace
       - name: Build Lawnchair GitHub Debug APK
-        run: ./gradlew assembleLawnWithQuickstepGithubDebug --stacktrace
+        run: ./gradlew assembleLawnWithQuickstepGithubDebug --max-workers=2 --stacktrace
       - name: Upload APK artifact
         if: success()
         uses: actions/upload-artifact@v4
