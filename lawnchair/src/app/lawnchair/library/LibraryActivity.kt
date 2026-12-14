@@ -89,23 +89,22 @@ private data class LibraryApp(
 
 private const val ICON_PX = 144
 
-private suspend fun loadLibraryApps(context: android.content.Context): List<LibraryApp> =
-    withContext(Dispatchers.IO) {
-        val launcherApps = context.getSystemService(LauncherApps::class.java) ?: return@withContext emptyList()
-        val density = context.resources.displayMetrics.densityDpi
-        launcherApps.getActivityList(null, Process.myUserHandle())
-            .map { info ->
-                val flags = info.applicationInfo.flags
-                LibraryApp(
-                    componentName = info.componentName,
-                    label = info.label?.toString().orEmpty(),
-                    icon = info.getIcon(density).toBitmap(ICON_PX, ICON_PX),
-                    packageName = info.applicationInfo.packageName,
-                    isSystem = (flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0,
-                )
-            }
-            .sortedBy { it.label.lowercase() }
-    }
+private suspend fun loadLibraryApps(context: android.content.Context): List<LibraryApp> = withContext(Dispatchers.IO) {
+    val launcherApps = context.getSystemService(LauncherApps::class.java) ?: return@withContext emptyList()
+    val density = context.resources.displayMetrics.densityDpi
+    launcherApps.getActivityList(null, Process.myUserHandle())
+        .map { info ->
+            val flags = info.applicationInfo.flags
+            LibraryApp(
+                componentName = info.componentName,
+                label = info.label?.toString().orEmpty(),
+                icon = info.getIcon(density).toBitmap(ICON_PX, ICON_PX),
+                packageName = info.applicationInfo.packageName,
+                isSystem = (flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0,
+            )
+        }
+        .sortedBy { it.label.lowercase() }
+}
 
 private fun groupApps(apps: List<LibraryApp>): List<Pair<String, List<LibraryApp>>> {
     val google = apps.filter { it.packageName.startsWith("com.google.") }
