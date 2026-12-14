@@ -96,9 +96,11 @@ object CaddyCategoryCreateDialog {
                     title.isEmpty() -> {
                         Toast.makeText(context, "Enter a category name", Toast.LENGTH_SHORT).show()
                     }
+
                     selected.isEmpty() -> {
                         Toast.makeText(context, "Select at least one app", Toast.LENGTH_SHORT).show()
                     }
+
                     else -> {
                         save(context, title, selected)
                         onCreated()
