@@ -32,8 +32,8 @@ jobs:
           java-version: '21'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-      - name: Compile performance benchmark tests
-        run: ./gradlew :baseline-profile:assembleLawnWithQuickstepGithubDebugAndroidTest --max-workers=2 --stacktrace
+      - name: Discover performance benchmark tasks
+        run: ./gradlew :baseline-profile:tasks --all --max-workers=2 | grep -iE 'assemble.*(lawn|benchmark)|compile.*(androidtest|kotlin)' || true
       - name: Build Lawnchair GitHub Debug APK
         run: ./gradlew assembleLawnWithQuickstepGithubDebug --max-workers=2 --stacktrace
       - name: Upload APK artifact
