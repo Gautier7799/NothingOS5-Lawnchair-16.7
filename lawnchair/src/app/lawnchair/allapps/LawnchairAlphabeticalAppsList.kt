@@ -6,7 +6,6 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
-import app.lawnchair.allapps.caddy.CaddyCategoryCreateDialog
 import app.lawnchair.data.folder.FolderEntry
 import app.lawnchair.data.folder.model.FolderViewModel
 import app.lawnchair.launcher
@@ -177,11 +176,7 @@ class LawnchairAlphabeticalAppsList<T>(
             }
 
             // Always provide a direct way to create another user-defined category.
-            mAdapterItems.add(
-                AdapterItem.asCaddyAddCategory {
-                    CaddyCategoryCreateDialog.show(context, validApps) { updateAdapterItems() }
-                },
-            )
+            mAdapterItems.add(AdapterItem.asCaddyAddCategory { updateAdapterItems() })
             position++
 
             // Keep Search in the final right-hand card slot in the two-column layout.

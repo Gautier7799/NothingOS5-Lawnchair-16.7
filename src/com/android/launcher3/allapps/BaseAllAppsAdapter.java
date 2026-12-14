@@ -710,11 +710,9 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
     private void showCaddyCategoryEditor(AdapterItem item) {
         java.util.LinkedHashMap<String, AppInfo> available = new java.util.LinkedHashMap<>();
         for (AdapterItem adapterItem : mApps.getAdapterItems()) {
-            if (adapterItem.caddyApps == null) continue;
-            for (AppInfo app : adapterItem.caddyApps) {
-                if (app != null && app.componentName != null) {
-                    available.put(new com.android.launcher3.util.ComponentKey(app.componentName, app.user).toString(), app);
-                }
+            AppInfo app = adapterItem.itemInfo;
+            if (app != null && app.componentName != null) {
+                available.put(new com.android.launcher3.util.ComponentKey(app.componentName, app.user).toString(), app);
             }
         }
         if (available.isEmpty()) return;
@@ -722,40 +720,98 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
         LinearLayout content = new LinearLayout(mActivityContext);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(20), dp(8), dp(20), dp(4));
+
         EditText nameInput = new EditText(mActivityContext);
         nameInput.setSingleLine(true);
         nameInput.setHint("Category name");
         content.addView(nameInput, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        EditText searchInput = new EditText(mActivityContext);
+        searchInput.setSingleLine(true);
+        searchInput.setHint("Search apps");
+        content.addView(searchInput, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView countView = new TextView(mActivityContext);
+        countView.setText("0 apps selected");
+        countView.setPadding(dp(4), dp(8), 0, dp(4));
+        content.addView(countView);
+
         ScrollView appScroll = new ScrollView(mActivityContext);
         LinearLayout choices = new LinearLayout(mActivityContext);
         choices.setOrientation(LinearLayout.VERTICAL);
         appScroll.addView(choices);
         content.addView(appScroll, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(320)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(380)));
 
         java.util.ArrayList<String> componentKeys = new java.util.ArrayList<>(available.keySet());
+        componentKeys.sort(java.util.Comparator.comparing(key -> {
+            AppInfo app = available.get(key);
+            return app != null ? app.title.toString().toLowerCase() : key;
+        }));
         java.util.ArrayList<String> selectedKeys = new java.util.ArrayList<>();
+        java.util.List<android.view.View> rowViews = new java.util.ArrayList<>();
+        java.util.List<String> rowKeys = new java.util.ArrayList<>();
+
         for (String key : componentKeys) {
             AppInfo app = available.get(key);
+            LinearLayout row = new LinearLayout(mActivityContext);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setPadding(0, dp(4), 0, dp(4));
+
+            android.widget.ImageView icon = new android.widget.ImageView(mActivityContext);
+            icon.setImageDrawable(app.newIcon(mActivityContext));
+            row.addView(icon, new LinearLayout.LayoutParams(dp(40), dp(40)));
+
+            TextView label = new TextView(mActivityContext);
+            label.setText(app.title);
+            label.setPadding(dp(12), 0, 0, 0);
+            row.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
             CheckBox checkBox = new CheckBox(mActivityContext);
-            checkBox.setText(app.title);
-            checkBox.setTextSize(14);
-            checkBox.setTag(key);
-            choices.addView(checkBox, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            checkBox.setClickable(false);
+            checkBox.setFocusable(false);
+            row.addView(checkBox);
+
+            row.setOnClickListener(v -> checkBox.setChecked(!checkBox.isChecked()));
             checkBox.setOnCheckedChangeListener((button, checked) -> {
                 if (checked) {
                     if (!selectedKeys.contains(key)) selectedKeys.add(key);
                 } else {
                     selectedKeys.remove(key);
                 }
+                countView.setText(selectedKeys.size() + " apps selected");
             });
+
+            choices.addView(row);
+            rowViews.add(row);
+            rowKeys.add(key);
         }
 
+        searchInput.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                String query = s.toString().trim().toLowerCase();
+                for (int i = 0; i < rowViews.size(); i++) {
+                    AppInfo app = available.get(rowKeys.get(i));
+                    String title = app != null ? app.title.toString().toLowerCase() : "";
+                    rowViews.get(i).setVisibility(title.contains(query) ? android.view.View.VISIBLE : android.view.View.GONE);
+                }
+            }
+        });
+
         AlertDialog dialog = new AlertDialog.Builder(mActivityContext)
-                .setTitle("Create Caddy category")
+                .setTitle("Create category")
                 .setView(content)
                 .setNegativeButton(android.R.string.cancel, null)
                 // Install the positive-button listener after show() so invalid input
