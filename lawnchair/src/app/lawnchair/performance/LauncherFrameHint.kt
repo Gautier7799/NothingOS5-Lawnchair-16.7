@@ -16,12 +16,14 @@
 
 package app.lawnchair.performance
 
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PerformanceHintManager
 import android.os.Process
 import android.view.FrameMetrics
 import android.view.Window
+import androidx.annotation.RequiresApi
 
 /**
  * Reports measured launcher UI-thread work to Android's Adaptive Performance Hint API.
@@ -30,6 +32,7 @@ import android.view.Window
  * limited to the UI thread: the launcher does not own the system compositor or GPU driver,
  * so iDroid's multi-process GPU-host thread management cannot be transplanted here.
  */
+@RequiresApi(Build.VERSION_CODES.S)
 internal class LauncherFrameHint(
     private val window: Window,
 ) {
