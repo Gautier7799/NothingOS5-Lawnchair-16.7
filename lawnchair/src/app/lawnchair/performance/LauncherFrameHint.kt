@@ -20,6 +20,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PerformanceHintManager
+import android.os.PowerManager
 import android.os.Process
 import android.view.FrameMetrics
 import android.view.Window
@@ -60,6 +61,14 @@ internal class LauncherFrameHint(
 
     fun start() {
         if (isListening || session != null) return
+
+        val powerManager = window.context.getSystemService(PowerManager::class.java)
+        if (
+            powerManager?.isPowerSaveMode == true ||
+            (powerManager != null && powerManager.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE)
+        ) {
+            return
+        }
 
         val manager = window.context.getSystemService(PerformanceHintManager::class.java) ?: return
         val targetDuration = getTargetDuration()
