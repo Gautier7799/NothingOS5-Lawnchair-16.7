@@ -43,6 +43,7 @@ import app.lawnchair.ui.preferences.destinations.HiddenAppsPreferences
 import app.lawnchair.ui.preferences.destinations.HomeScreenGridPreferences
 import app.lawnchair.ui.preferences.destinations.HomeScreenPreferences
 import app.lawnchair.ui.preferences.destinations.IconPickerPreference
+import app.lawnchair.ui.preferences.destinations.IosPreferences
 import app.lawnchair.ui.preferences.destinations.LauncherPopupPreference
 import app.lawnchair.ui.preferences.destinations.PickAppForGesture
 import app.lawnchair.ui.preferences.destinations.PredictionsPreferences
@@ -156,6 +157,9 @@ fun PreferenceNavigation(
         composable<DockSearchProvider>(
             deepLinks = getDeepLink(DockSearchProvider),
         ) { SearchProviderPreferences() }
+        composable<Ios>(
+            deepLinks = getDeepLink(Ios),
+        ) { IosPreferences() }
 
         composable<Smartspace>(
             deepLinks = getDeepLink(Smartspace),

@@ -81,6 +81,7 @@ import app.lawnchair.ui.preferences.navigation.Folders
 import app.lawnchair.ui.preferences.navigation.General
 import app.lawnchair.ui.preferences.navigation.Gestures
 import app.lawnchair.ui.preferences.navigation.HomeScreen
+import app.lawnchair.ui.preferences.navigation.Ios
 import app.lawnchair.ui.preferences.navigation.PreferenceRootRoute
 import app.lawnchair.ui.preferences.navigation.Quickstep
 import app.lawnchair.ui.preferences.navigation.Search
@@ -162,6 +163,14 @@ fun PreferencesDashboard(
                 iconResource = R.drawable.ic_dock,
                 onNavigate = { onNavigate(Dock) },
                 isSelected = currentRoute is Dock,
+            )
+
+            PreferenceCategory(
+                label = "iOS / iDroid",
+                description = "Run iOS apps with iDroid",
+                iconResource = R.drawable.ic_general,
+                onNavigate = { onNavigate(Ios) },
+                isSelected = currentRoute is Ios,
             )
 
             ExpandAndShrink(

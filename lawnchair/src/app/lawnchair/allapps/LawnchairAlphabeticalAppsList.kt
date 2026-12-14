@@ -181,7 +181,7 @@ class LawnchairAlphabeticalAppsList<T>(
             position++
 
             // iDroid runs iOS inside an ordinary app; expose it as a Caddy card when installed.
-            if (IdroidLauncher.isInstalled(context)) {
+            if (IdroidLauncher.isInstalled(context) && prefs.showIdroidCard.get()) {
                 mAdapterItems.add(
                     AdapterItem.asCaddyAppShortcut(
                         "iOS",
@@ -194,7 +194,7 @@ class LawnchairAlphabeticalAppsList<T>(
 
             // Keep Search in the final right-hand card slot in the two-column layout.
             val categoryCardCount = customCategories.size + caddyCategories.size + 1 +
-                if (IdroidLauncher.isInstalled(context)) 1 else 0
+                if (IdroidLauncher.isInstalled(context) && prefs.showIdroidCard.get()) 1 else 0
             if (categoryCardCount % 2 == 0) {
                 mAdapterItems.add(AdapterItem.asCaddySpacer())
                 position++

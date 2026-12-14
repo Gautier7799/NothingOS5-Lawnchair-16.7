@@ -55,6 +55,11 @@ data object Dock : PreferenceRootRoute, PreferenceDeepLink {
 }
 
 @Serializable
+data object Ios : PreferenceRootRoute, PreferenceDeepLink {
+    override val deepLink = "$URI/ios"
+}
+
+@Serializable
 data object AppDrawer : PreferenceRootRoute, PreferenceDeepLink {
     override val deepLink = "$URI/app-drawer"
 }
