@@ -478,7 +478,7 @@ class LawnchairLauncher : QuickstepLauncher() {
         super.onResume()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             if (launcherFrameHint == null) {
-                launcherFrameHint = LauncherFrameHint(window)
+                window?.let { launcherFrameHint = LauncherFrameHint(it) }
             }
             launcherFrameHint?.start()
         }
