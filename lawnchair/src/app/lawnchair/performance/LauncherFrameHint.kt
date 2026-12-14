@@ -24,7 +24,7 @@ import android.view.FrameMetrics
 import android.view.Window
 
 /**
- * Reports measured launcher frame work to Android's Adaptive Performance Hint API.
+ * Reports measured launcher UI-thread work to Android's Adaptive Performance Hint API.
  *
  * The session is active only while the launcher window is resumed. It is deliberately
  * limited to the UI thread: the launcher does not own the system compositor or GPU driver,
@@ -35,12 +35,22 @@ internal class LauncherFrameHint(
 ) {
     private val callbackHandler = Handler(Looper.getMainLooper())
     private var session: PerformanceHintManager.Session? = null
+    private var targetDurationNs = 0L
     private var isListening = false
 
     private val frameMetricsListener =
         Window.OnFrameMetricsAvailableListener { _, frameMetrics, _ ->
-            val actualDuration = frameMetrics.getMetric(FrameMetrics.TOTAL_DURATION)
+            val actualDuration =
+                frameMetrics.getMetric(FrameMetrics.INPUT_HANDLING_DURATION) +
+                    frameMetrics.getMetric(FrameMetrics.ANIMATION_DURATION) +
+                    frameMetrics.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION) +
+                    frameMetrics.getMetric(FrameMetrics.DRAW_DURATION)
             if (actualDuration > 0L && actualDuration < MAX_FRAME_DURATION_NS) {
+                val currentTarget = getTargetDuration()
+                if (currentTarget != targetDurationNs) {
+                    session?.updateTargetWorkDuration(currentTarget)
+                    targetDurationNs = currentTarget
+                }
                 session?.reportActualWorkDuration(actualDuration)
             }
         }
@@ -49,14 +59,12 @@ internal class LauncherFrameHint(
         if (isListening || session != null) return
 
         val manager = window.context.getSystemService(PerformanceHintManager::class.java) ?: return
-        val refreshRate = window.decorView.display?.refreshRate
-            ?.takeIf { it.isFinite() && it > MIN_REFRESH_RATE_HZ }
-            ?: DEFAULT_REFRESH_RATE_HZ
-        val targetDuration = (NANOS_PER_SECOND / refreshRate).toLong()
+        val targetDuration = getTargetDuration()
         val newSession = runCatching {
             manager.createHintSession(intArrayOf(Process.myTid()), targetDuration)
         }.getOrNull() ?: return
 
+        targetDurationNs = targetDuration
         session = newSession
         try {
             window.addOnFrameMetricsAvailableListener(frameMetricsListener, callbackHandler)
@@ -74,6 +82,14 @@ internal class LauncherFrameHint(
         }
         session?.close()
         session = null
+        targetDurationNs = 0L
+    }
+
+    private fun getTargetDuration(): Long {
+        val refreshRate = window.decorView.display?.refreshRate
+            ?.takeIf { it.isFinite() && it > MIN_REFRESH_RATE_HZ }
+            ?: DEFAULT_REFRESH_RATE_HZ
+        return (NANOS_PER_SECOND / refreshRate).toLong()
     }
 
     private companion object {
