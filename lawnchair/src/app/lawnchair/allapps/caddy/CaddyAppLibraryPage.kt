@@ -19,6 +19,7 @@ package app.lawnchair.allapps.caddy
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.os.Process
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.AttributeSet
@@ -34,6 +35,8 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import app.lawnchair.preferences2.PreferenceManager2
+import app.lawnchair.preferences2.firstCached
 import app.lawnchair.util.categorizeAppsWithSystemAndGoogle
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.BubbleTextView
@@ -184,7 +187,10 @@ class CaddyAppLibraryPage @JvmOverloads constructor(
 
     fun bind(launcher: Launcher) {
         this.launcher = launcher
-        val apps = launcher.appsView?.appsStore?.apps?.toList().orEmpty()
+        val hiddenApps = PreferenceManager2.getInstance(launcher).hiddenApps.firstCached()
+        val apps = launcher.appsView?.appsStore?.apps?.toList().orEmpty().filter { app ->
+            app.user == Process.myUserHandle() && CaddyCategoryEngine.appKey(app) !in hiddenApps
+        }
         categories = buildCategories(apps)
         renderCategories(searchInput.text?.toString().orEmpty())
     }
