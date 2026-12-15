@@ -141,6 +141,27 @@
     <string name="caddy_beta">Caddy (beta)</string>
 
     <string name="caddy">Caddy</string>
+    <string name="caddy_create_category">Create category</string>
+    <string name="caddy_create_category_subtitle">Group apps into your own drawer category</string>
+    <string name="caddy_category_name_hint">Category name</string>
+    <string name="caddy_search_apps_hint">Search apps</string>
+    <string name="caddy_create">Create</string>
+    <string name="caddy_cancel">Cancel</string>
+    <string name="caddy_category_exists">A category with this name already exists</string>
+    <string name="caddy_category_created">Category created</string>
+    <string name="caddy_category_save_failed">Could not save the category. Try again.</string>
+    <string name="caddy_category_needs_name_and_app">Enter a name and select at least one app</string>
+    <string name="caddy_add_category">Add category</string>
+    <string name="caddy_add_category_description">Create a custom app category</string>
+    <string name="caddy_voice">Voice</string>
+    <string name="caddy_search">Search</string>
+    <string name="caddy_voice_search_description">Voice search and text search</string>
+    <string name="voice_search_prompt">Speak an app or search term</string>
+    <string name="voice_search_unavailable">No voice search app is available</string>
+    <plurals name="caddy_selected_apps">
+        <item quantity="one">%d app selected</item>
+        <item quantity="other">%d apps selected</item>
+    </plurals>
 
     <string name="dossier">Dossier</string>
     <string name="dossier_enabled_label">Dossier workspace cards</string>

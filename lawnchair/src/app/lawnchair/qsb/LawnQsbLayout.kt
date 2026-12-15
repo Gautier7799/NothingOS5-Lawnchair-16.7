@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
 import android.graphics.RectF
+import android.speech.RecognizerIntent
 import android.util.AttributeSet
 import android.view.View
 import android.widget.FrameLayout
@@ -224,17 +225,50 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
         private const val LENS_PACKAGE = "com.google.ar.lens"
         private const val LENS_ACTIVITY = "com.google.vr.apps.ornament.app.lens.LensLauncherActivity"
 
+        /**
+         * Voice intent for the provider selected in settings, with a system fallback.
+         *
+         * Some providers (including local app search) have no dedicated voice activity. Showing
+         * no microphone in that case made voice search look disabled, so fall back to the
+         * system speech recognizer or assistant when the provider cannot handle voice itself.
+         */
+        @JvmStatic
+        fun getVoiceIntent(context: Context): Intent? {
+            val provider = getSearchProvider(context, PreferenceManager2.getInstance(context))
+            return getVoiceIntent(provider, context)
+        }
+
         fun getVoiceIntent(
             provider: QsbSearchProvider,
             context: Context,
         ): Intent? {
             val intent = if (provider.supportVoiceIntent) provider.createVoiceIntent() else null
+            if (intent != null && resolveIntent(context, intent)) return intent
+            return fallbackVoiceIntent(context)
+        }
 
-            return if (intent == null || !resolveIntent(context, intent)) {
-                null
-            } else {
-                intent
-            }
+        /**
+         * A speech intent every Android build with a recognizer or assistant can resolve.
+         *
+         * `ACTION_WEB_SEARCH` is the Google voice-search entry point. `ACTION_RECOGNIZE_SPEECH`
+         * covers devices without the Google app, and the assistant actions cover builds where
+         * the recognizer UI is not exported but the assistant is.
+         */
+        private fun fallbackVoiceIntent(context: Context): Intent? {
+            val prompt = context.getString(R.string.voice_search_prompt)
+            val candidates = listOf(
+                Intent(RecognizerIntent.ACTION_WEB_SEARCH)
+                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    .putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    .putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                Intent(Intent.ACTION_VOICE_COMMAND).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                Intent(Intent.ACTION_ASSIST).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+            return candidates.firstOrNull { resolveIntent(context, it) }
         }
 
         fun getLensIntent(context: Context): Intent? {
