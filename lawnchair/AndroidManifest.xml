@@ -62,6 +62,14 @@
             android:resource="@array/preloaded_fonts" />
 
         <activity
+            android:name="app.lawnchair.library.AppLibraryActivity"
+            android:label="@string/app_library_title"
+            android:theme="@style/Theme.Lawnchair"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
+            android:exported="false" />
+
+        <activity
             android:name="app.lawnchair.ui.preferences.PreferenceActivity"
             android:autoRemoveFromRecents="true"
             android:exported="true"
