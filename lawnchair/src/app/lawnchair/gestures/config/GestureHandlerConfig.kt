@@ -108,6 +108,14 @@ sealed class GestureHandlerConfig {
     }
 
     @Serializable
+    @SerialName("openAppLibrary")
+    data object OpenAppLibrary :
+        Simple(R.string.gesture_handler_open_app_library, ::OpenAppLibraryGestureHandler) {
+        override val iconRes = R.drawable.ic_apps
+
+        override fun isExternallyInvokable() = true
+    }
+    @Serializable
     @SerialName("openAppSearch")
     data object OpenAppSearch :
         Simple(R.string.gesture_handler_open_app_search, ::OpenAppSearchGestureHandler) {
