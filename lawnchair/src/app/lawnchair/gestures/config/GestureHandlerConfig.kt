@@ -10,8 +10,8 @@ import androidx.core.graphics.createBitmap
 import app.lawnchair.gestures.handlers.GestureHandler
 import app.lawnchair.gestures.handlers.NoOpGestureHandler
 import app.lawnchair.gestures.handlers.OpenAppDrawerGestureHandler
-import app.lawnchair.gestures.handlers.OpenAppLibraryGestureHandler
 import app.lawnchair.gestures.handlers.OpenAppGestureHandler
+import app.lawnchair.gestures.handlers.OpenAppLibraryGestureHandler
 import app.lawnchair.gestures.handlers.OpenAppSearchGestureHandler
 import app.lawnchair.gestures.handlers.OpenAppTarget
 import app.lawnchair.gestures.handlers.OpenAssistantHandler
