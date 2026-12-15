@@ -22,6 +22,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.os.Bundle
 import android.util.Pair
 import android.view.Display
@@ -40,6 +41,7 @@ import app.lawnchair.gestures.VerticalSwipeTouchController
 import app.lawnchair.gestures.config.GestureHandlerConfig
 import app.lawnchair.gestures.ui.LawnchairShortcutActivity
 import app.lawnchair.nexuslauncher.OverlayCallbackImpl
+import app.lawnchair.performance.LauncherFrameHint
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
@@ -154,6 +156,7 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     private lateinit var colorScheme: ColorScheme
     private var hasBackGesture = false
+    private var launcherFrameHint: LauncherFrameHint? = null
 
     val gestureController by unsafeLazy { GestureController(this) }
 
@@ -469,6 +472,14 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     override fun onResume() {
         super.onResume()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            window?.let { launcherWindow ->
+                if (launcherFrameHint == null) {
+                    launcherFrameHint = LauncherFrameHint(launcherWindow)
+                }
+                launcherFrameHint?.start()
+            }
+        }
         restartIfPending()
         refreshPredictionContainersFromModel()
 
@@ -497,7 +508,14 @@ class LawnchairLauncher : QuickstepLauncher() {
         refreshPredictionContainersFromModel()
     }
 
+    override fun onPause() {
+        launcherFrameHint?.stop()
+        super.onPause()
+    }
+
     override fun onDestroy() {
+        launcherFrameHint?.stop()
+        launcherFrameHint = null
         super.onDestroy()
         // Only actually closes if required, safe to call if not enabled
         SmartspacerClient.close()

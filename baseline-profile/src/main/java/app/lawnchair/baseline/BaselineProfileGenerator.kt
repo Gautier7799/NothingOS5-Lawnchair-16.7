@@ -50,11 +50,28 @@ class BaselineProfileGenerator {
             pressHome()
             startActivityAndWait()
 
-            // TODO Write more interactions to optimize advanced journeys of your app.
-            // For example:
-            // 1. Wait until the content is asynchronously loaded
-            // 2. Scroll the feed content
-            // 3. Navigate to detail screen
+            // Exercise the launcher app drawer after startup so its frequently used
+            // transition and scrolling paths are included in the generated profile.
+            // Use display-relative coordinates to work across supported phone sizes.
+            val centerX = device.displayWidth / 2
+            val drawerOpenStartY = (device.displayHeight * 0.88f).toInt()
+            val drawerOpenEndY = (device.displayHeight * 0.20f).toInt()
+            device.swipe(centerX, drawerOpenStartY, centerX, drawerOpenEndY, 30)
+            device.waitForIdle()
+
+            // Scroll the app list once to cover its binding and recycling path.
+            device.swipe(
+                centerX,
+                (device.displayHeight * 0.78f).toInt(),
+                (device.displayWidth * 0.48f).toInt(),
+                (device.displayHeight * 0.36f).toInt(),
+                24,
+            )
+            device.waitForIdle()
+
+            // Return to the workspace to cover the reverse transition as well.
+            device.swipe(centerX, drawerOpenEndY, centerX, drawerOpenStartY, 30)
+            device.waitForIdle()
 
             // Check UiAutomator documentation for more information how to interact with the app.
             // https://d.android.com/training/testing/other-components/ui-automator

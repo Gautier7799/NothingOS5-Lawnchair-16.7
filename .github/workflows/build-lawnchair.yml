@@ -5,12 +5,16 @@ on:
   push:
     branches:
       - foundation/lawnchair-16-dev
+      - feature/lawnchair-idroid-polish-20261214
     paths-ignore:
-      - '.github/**'
       - '**.md'
 
 permissions:
   contents: read
+
+concurrency:
+  group: lawnchair-build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-debug-apk:
@@ -19,7 +23,7 @@ jobs:
       - name: Checkout source with submodules
         uses: actions/checkout@v4
         with:
-          ref: foundation/lawnchair-16-dev
+          ref: ${{ github.ref }}
           submodules: recursive
       - name: Set up Java 21
         uses: actions/setup-java@v4
@@ -28,8 +32,10 @@ jobs:
           java-version: '21'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+      - name: Discover performance benchmark tasks
+        run: ./gradlew :baseline-profile:tasks --all --max-workers=2 | grep -iE 'assemble.*(lawn|benchmark)|compile.*(androidtest|kotlin)' || true
       - name: Build Lawnchair GitHub Debug APK
-        run: ./gradlew assembleLawnWithQuickstepGithubDebug --stacktrace
+        run: ./gradlew assembleLawnWithQuickstepGithubDebug --max-workers=2 --stacktrace
       - name: Upload APK artifact
         if: success()
         uses: actions/upload-artifact@v4
