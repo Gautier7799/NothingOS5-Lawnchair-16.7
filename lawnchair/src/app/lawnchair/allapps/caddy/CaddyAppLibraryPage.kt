@@ -42,8 +42,8 @@ import com.android.launcher3.R
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.touch.ItemClickHandler
 import com.android.launcher3.views.BaseDragLayer
-import org.json.JSONArray
 import java.util.Locale
+import org.json.JSONArray
 
 /**
  * Full-screen App Library, using Lawnchair's live app model and Caddy category rules.
