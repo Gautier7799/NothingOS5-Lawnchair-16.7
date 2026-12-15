@@ -98,7 +98,7 @@ class CaddyAppLibraryPage @JvmOverloads constructor(
         categoryGrid.setPadding(0, dp(8f), 0, dp(24f))
         scroll.addView(
             categoryGrid,
-            ScrollView.LayoutParams(
+            ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             ),
