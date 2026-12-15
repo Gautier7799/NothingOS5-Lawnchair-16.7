@@ -79,7 +79,13 @@ class CaddyAppLibraryPage @JvmOverloads constructor(
         content.orientation = VERTICAL
         content.setPadding(dp(16f), dp(12f), dp(16f), dp(12f))
         content.isClickable = true
-        addView(content, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addView(
+            content,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.MATCH_PARENT,
+            ),
+        )
 
         buildHeader()
         scroll.isFillViewport = true
@@ -159,7 +165,7 @@ class CaddyAppLibraryPage @JvmOverloads constructor(
             setHintTextColor(CaddyMaterialYou.onSurfaceVariant(context))
             setTextColor(CaddyMaterialYou.onSurface(context))
             textSize = 16f
-            singleLine = true
+            setSingleLine(true)
             background = null
             setPadding(dp(10f), 0, 0, 0)
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
