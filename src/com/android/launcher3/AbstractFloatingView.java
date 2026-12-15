@@ -80,6 +80,7 @@ public abstract class AbstractFloatingView extends LinearLayout implements Touch
             TYPE_ONE_GRID_MIGRATION_EDU,
             TYPE_NUDGE,
             TYPE_CADDY_PANEL,
+            TYPE_APP_LIBRARY,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface FloatingViewType {}
@@ -116,6 +117,8 @@ public abstract class AbstractFloatingView extends LinearLayout implements Touch
 
     /** Caddy category panel: an app grid shown inside the DragLayer so its icons can be dragged. */
     public static final int TYPE_CADDY_PANEL = 1 << 26;
+    /** Full-screen Caddy App Library. */
+    public static final int TYPE_APP_LIBRARY = 1 << 27;
 
 
     public static final int TYPE_ALL = TYPE_FOLDER | TYPE_ACTION_POPUP
@@ -126,14 +129,15 @@ public abstract class AbstractFloatingView extends LinearLayout implements Touch
             | TYPE_TASKBAR_EDUCATION_DIALOG | TYPE_TASKBAR_ALL_APPS | TYPE_OPTIONS_POPUP_DIALOG
             | TYPE_ADD_TO_HOME_CONFIRMATION | TYPE_TASKBAR_OVERLAY_PROXY
             | TYPE_TASKBAR_PINNING_POPUP | TYPE_PIN_IME_POPUP | TYPE_ONE_GRID_MIGRATION_EDU
-            | TYPE_NUDGE | TYPE_COMPOSE_VIEW | TYPE_CADDY_PANEL;
+            | TYPE_NUDGE | TYPE_COMPOSE_VIEW | TYPE_CADDY_PANEL | TYPE_APP_LIBRARY;
 
     // Type of popups which should be kept open during launcher rebind
     public static final int TYPE_REBIND_SAFE = TYPE_WIDGETS_FULL_SHEET
             | TYPE_WIDGETS_BOTTOM_SHEET | TYPE_ON_BOARD_POPUP | TYPE_DISCOVERY_BOUNCE
             | TYPE_ALL_APPS_EDU | TYPE_ICON_SURFACE | TYPE_TASKBAR_EDUCATION_DIALOG
             | TYPE_TASKBAR_ALL_APPS | TYPE_OPTIONS_POPUP_DIALOG | TYPE_TASKBAR_OVERLAY_PROXY
-            | TYPE_PIN_IME_POPUP | TYPE_ONE_GRID_MIGRATION_EDU | TYPE_NUDGE | TYPE_COMPOSE_VIEW;
+            | TYPE_PIN_IME_POPUP | TYPE_ONE_GRID_MIGRATION_EDU | TYPE_NUDGE | TYPE_COMPOSE_VIEW
+            | TYPE_APP_LIBRARY;
 
     /** Type of popups that should get exclusive accessibility focus. */
     public static final int TYPE_ACCESSIBLE = TYPE_ALL & ~TYPE_DISCOVERY_BOUNCE & ~TYPE_LISTENER
