@@ -473,10 +473,12 @@ class LawnchairLauncher : QuickstepLauncher() {
     override fun onResume() {
         super.onResume()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (launcherFrameHint == null) {
-                launcherFrameHint = LauncherFrameHint(window)
+            window?.let { launcherWindow ->
+                if (launcherFrameHint == null) {
+                    launcherFrameHint = LauncherFrameHint(launcherWindow)
+                }
+                launcherFrameHint?.start()
             }
-            launcherFrameHint?.start()
         }
         restartIfPending()
         refreshPredictionContainersFromModel()
