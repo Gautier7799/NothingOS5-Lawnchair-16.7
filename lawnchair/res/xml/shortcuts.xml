@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press menu on Lawnchair's icon: jump straight to the app library or settings. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="app_library"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_app_library"
+        android:shortcutLongLabel="@string/shortcut_app_library">
+        <intent android:action="android.intent.action.ALL_APPS" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="settings"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_settings"
+        android:shortcutLongLabel="@string/shortcut_settings">
+        <intent android:action="android.intent.action.APPLICATION_PREFERENCES" />
+    </shortcut>
+</shortcuts>

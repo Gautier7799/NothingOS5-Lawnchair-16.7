@@ -61,7 +61,8 @@
             android:resumeWhilePausing="true"
             android:taskAffinity=""
             android:exported="true"
-            android:enabled="true">
+            android:enabled="true"
+            android:shortcuts="@xml/shortcuts">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

@@ -1105,4 +1105,6 @@
     <string name="lawnchair_action_failed">Failed to trigger action</string>
 
     <string name="please_wait">Please wait…</string>
+    <string name="shortcut_app_library">App library</string>
+    <string name="shortcut_settings">Settings</string>
 </resources>
