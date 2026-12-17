@@ -47,8 +47,6 @@ import android.widget.PopupMenu;
 import android.widget.EditText;
 import android.widget.CheckBox;
 import android.app.AlertDialog;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -781,68 +779,46 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                         android.widget.Toast.LENGTH_SHORT).show();
                 return;
             }
-            try {
-                android.content.SharedPreferences preferences =
-                        mActivityContext.getSharedPreferences(
-                                "caddy_custom_categories", Context.MODE_PRIVATE);
-                JSONArray categories = new JSONArray(
-                        preferences.getString("categories", "[]"));
+            app.lawnchair.allapps.categories.CategoryRepository repository =
+                    app.lawnchair.allapps.categories.CategoryRepositoryProvider.INSTANCE
+                            .get(mActivityContext);
 
-                java.util.ArrayList<String> existingTitles = new java.util.ArrayList<>();
-                for (int i = 0; i < categories.length(); i++) {
-                    JSONObject stored = categories.optJSONObject(i);
-                    if (stored != null) existingTitles.add(stored.optString("title"));
+            // Automatic categories are not stored, so their names come from the cards on screen.
+            // Two cards showing the same name are indistinguishable to the user even though
+            // their ids differ, so the editor refuses that name too.
+            java.util.ArrayList<String> onScreenTitles = new java.util.ArrayList<>();
+            for (AdapterItem adapterItem : mApps.getAdapterItems()) {
+                if (adapterItem.viewType != VIEW_TYPE_CADDY_CATEGORY) continue;
+                if (adapterItem.caddyIsAddCategory || adapterItem.caddyIsSearchActions) continue;
+                if (adapterItem.caddyTitle != null && !adapterItem.caddyTitle.isEmpty()) {
+                    onScreenTitles.add(adapterItem.caddyTitle);
                 }
-                // Automatic categories are not stored, so their titles come from the cards on
-                // screen. Two cards showing the same name are indistinguishable to the user even
-                // though their ids differ, so the editor refuses that name too.
-                for (AdapterItem adapterItem : mApps.getAdapterItems()) {
-                    if (adapterItem.viewType != VIEW_TYPE_CADDY_CATEGORY) continue;
-                    if (adapterItem.caddyIsAddCategory || adapterItem.caddyIsSearchActions) continue;
-                    if (adapterItem.caddyTitle != null && !adapterItem.caddyTitle.isEmpty()) {
-                        existingTitles.add(adapterItem.caddyTitle);
-                    }
-                }
-                if (app.lawnchair.allapps.caddy.CaddyCardIdentity.INSTANCE
-                        .duplicateOf(existingTitles, title) != null) {
-                    android.widget.Toast.makeText(mActivityContext,
-                            mActivityContext.getString(R.string.caddy_editor_error_duplicate),
-                            android.widget.Toast.LENGTH_SHORT).show();
-                    return;
-                }
-
-                JSONObject category = new JSONObject();
-                category.put("title", title);
-                JSONArray apps = new JSONArray();
-                for (String key : selectedKeys) apps.put(key);
-                category.put("apps", apps);
-                categories.put(category);
-
-                // Commit synchronously before rebuilding the drawer. This avoids
-                // rendering from a stale preferences snapshot immediately after Create.
-                boolean saved = preferences.edit()
-                        .putString("categories", categories.toString())
-                        .commit();
-                if (!saved) {
-                    android.widget.Toast.makeText(mActivityContext,
-                            mActivityContext.getString(R.string.caddy_editor_error_save),
-                            android.widget.Toast.LENGTH_SHORT).show();
-                    return;
-                }
-
-                // Re-run the complete apps update pipeline so the new category is
-                // loaded from persistent storage and diffed into the visible drawer.
-                mApps.onAppsUpdated();
-                dialog.dismiss();
-                android.widget.Toast.makeText(mActivityContext,
-                        mActivityContext.getString(R.string.caddy_editor_created),
-                        android.widget.Toast.LENGTH_SHORT).show();
-            } catch (org.json.JSONException exception) {
-                Log.e(TAG, "Unable to save Caddy category", exception);
-                android.widget.Toast.makeText(mActivityContext,
-                        mActivityContext.getString(R.string.caddy_editor_error_create),
-                        android.widget.Toast.LENGTH_SHORT).show();
             }
+            if (repository.duplicateOf(title, onScreenTitles) != null) {
+                android.widget.Toast.makeText(mActivityContext,
+                        mActivityContext.getString(R.string.caddy_editor_error_duplicate),
+                        android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            // A null result here means the write itself failed; the repository only reports
+            // success once the document is on disk.
+            app.lawnchair.allapps.categories.CategoryRecord created =
+                    repository.add(title, selectedKeys);
+            if (created == null) {
+                android.widget.Toast.makeText(mActivityContext,
+                        mActivityContext.getString(R.string.caddy_editor_error_save),
+                        android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            // Re-run the complete apps update pipeline so the new category is
+            // loaded from persistent storage and diffed into the visible drawer.
+            mApps.onAppsUpdated();
+            dialog.dismiss();
+            android.widget.Toast.makeText(mActivityContext,
+                    mActivityContext.getString(R.string.caddy_editor_created),
+                    android.widget.Toast.LENGTH_SHORT).show();
         });
     }
 

@@ -64,7 +64,10 @@ fun categorizeAppsById(
     add(AppCategories.GOOGLE, googleApps)
 
     // Categorize remaining apps using Lawnchair's existing Flowerpot rules.
-    val categorizedApps = Flowerpot.Manager.getInstance(context).categorizeApps(otherApps)
+    // The manager mutates one map per pot, and the drawer may now group on a background thread
+    // while the Deck groups on the main thread, so the two must not interleave.
+    val flowerpot = Flowerpot.Manager.getInstance(context)
+    val categorizedApps = synchronized(flowerpot) { flowerpot.categorizeApps(otherApps) }
     val categorizedKeys = (systemApps + googleApps)
         .mapTo(mutableSetOf()) { it.toComponentKey().toString() }
 
