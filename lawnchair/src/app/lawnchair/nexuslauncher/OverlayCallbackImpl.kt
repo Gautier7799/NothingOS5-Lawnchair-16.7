@@ -151,7 +151,7 @@ class OverlayCallbackImpl(private val mLauncher: LawnchairLauncher) :
 
     override fun onLaunchIntentRelay(intent: Intent): Boolean {
         if (!isRelayableLink(intent)) return false
-        if (intent.component?.packageName == mLauncher.packageName || intent.package == mLauncher.packageName) {
+        if (intent.component?.packageName == mLauncher.packageName || intent.`package` == mLauncher.packageName) {
             Log.w(TAG, "Rejected launch relay targeting the launcher itself")
             return false
         }
