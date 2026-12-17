@@ -468,6 +468,8 @@ public class LauncherClient {
             version = readApiVersion(context, getIntent(context, false), 1);
         }
         apiVersion = version == 0 ? 1 : version;
+        Log.i("LauncherClient", "Overlay API version " + apiVersion
+                + (useBridge ? " through the bridge" : " directly"));
     }
 
     private static int readApiVersion(Context context, Intent intent, int defaultValue) {

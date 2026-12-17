@@ -45,7 +45,12 @@ class OverlayCallbackImpl(private val mLauncher: LawnchairLauncher) :
         val prefs = PreferenceManager2.getInstance(mLauncher)
         // A feed page without a provider is an empty swipeable screen, so the flag follows the
         // bridge rather than the switch alone.
-        val enableFeed = prefs.enableFeed.firstCached() && hasFeedProvider()
+        val bridge = FeedBridge.getInstance(mLauncher).resolveBridge()
+        val enableFeed = prefs.enableFeed.firstCached() && bridge != null
+        Log.i(
+            TAG,
+            "Feed bridge ${bridge?.packageName ?: "none"}, page ${if (enableFeed) "on" else "off"}",
+        )
         mClient = LauncherClient(
             mLauncher,
             this,

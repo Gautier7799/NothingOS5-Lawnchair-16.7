@@ -2,6 +2,7 @@ package com.google.android.libraries.launcherclient;
 
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.content.ServiceConnection;
 import android.os.IBinder;
 import android.util.Log;
@@ -23,14 +24,33 @@ public class BaseClientService implements ServiceConnection {
 
     public final boolean connect() {
         if (!mConnected) {
-            try {
-                mConnected = mContext.bindService(LauncherClient.getIntent(mContext,
-                        FeedBridge.useBridge(mContext)), mBridge, mFlags);
-            } catch (Throwable e) {
-                Log.e("LauncherClient", "Unable to connect to overlay service", e);
+            boolean proxy = FeedBridge.useBridge(mContext);
+            Intent intent = LauncherClient.getIntent(mContext, proxy);
+            mConnected = bind(intent);
+            if (!mConnected && proxy) {
+                Intent official = LauncherClient.getIntent(mContext, false);
+                if (!official.getPackage().equals(intent.getPackage())) {
+                    Log.w("LauncherClient", "No overlay service for " + intent.getPackage()
+                            + ", retrying " + official.getPackage());
+                    mConnected = bind(official);
+                }
+            }
+            if (mConnected) {
+                Log.i("LauncherClient", "Bound overlay service " + intent.getPackage());
+            } else {
+                Log.w("LauncherClient", "Overlay service refused the connection: " + intent);
             }
         }
         return mConnected;
+    }
+
+    private boolean bind(Intent intent) {
+        try {
+            return mContext.bindService(intent, mBridge, mFlags);
+        } catch (Throwable e) {
+            Log.e("LauncherClient", "Unable to connect to overlay service " + intent.getPackage(), e);
+            return false;
+        }
     }
 
     public final void disconnect() {
