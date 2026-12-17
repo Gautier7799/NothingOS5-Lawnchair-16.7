@@ -50,6 +50,12 @@ public interface FloatingHeaderRow {
     Class<? extends FloatingHeaderRow> getTypeClass();
 
     /**
+     * Called before the header recomputes its height, so a row that depends on the visibility
+     * of another row can update its own layout.
+     */
+    default void onRowVisibilityChanged() {}
+
+    /**
      * Returns a child that has focus to be launched by the IME.
      */
     View getFocusedChild();
