@@ -33,6 +33,7 @@ package app.lawnchair.allapps.caddy
 object CaddyCardIdentity {
 
     const val CATEGORY_PREFIX = "category:"
+    const val ID_PREFIX = "id:"
 
     /**
      * Identity of a category card. The title is trimmed so whitespace cannot split a card.
@@ -47,10 +48,20 @@ object CaddyCardIdentity {
      *
      * The utility cards are checked first: the "Add category" card carries a title too, so testing
      * the title first would file it as an ordinary category named "Add category".
+     *
+     * [id] is the category's stable id and wins over [title] when present. Titles are translated,
+     * so a title-keyed identity would let a language change reshuffle which card DiffUtil keeps.
      */
-    fun of(isSearchActions: Boolean, isAddCategory: Boolean, title: CharSequence?): String = when {
+    @JvmOverloads
+    fun of(
+        isSearchActions: Boolean,
+        isAddCategory: Boolean,
+        title: CharSequence?,
+        id: String? = null,
+    ): String = when {
         isSearchActions -> "search-actions"
         isAddCategory -> "add-category"
+        !id.isNullOrBlank() -> ID_PREFIX + id
         else -> category(title)
     }
 

@@ -152,6 +152,9 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
         // LC-Feature: Folder support in All Apps
         public FolderInfo folderInfo = new FolderInfo();
         public String caddyTitle;
+        // Stable id of the category, independent of its (translated) title. Null for the utility
+        // cards, which are identified by their flags instead.
+        public String caddyCategoryId;
         public List<AppInfo> caddyApps;
         public boolean caddyIsSearchActions;
         public boolean caddyIsAddCategory;
@@ -179,23 +182,25 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
             return item;
         }
 
-        public static AdapterItem asCaddyCategory(String title, List<AppInfo> apps) {
+        public static AdapterItem asCaddyCategory(String id, String title, List<AppInfo> apps) {
             AdapterItem item = new AdapterItem(VIEW_TYPE_CADDY_CATEGORY);
+            item.caddyCategoryId = id;
             item.caddyTitle = title;
             item.caddyApps = new ArrayList<>(apps);
             return item;
         }
 
-        public static AdapterItem asCaddyCategory(String title, List<AppInfo> apps,
+        public static AdapterItem asCaddyCategory(String id, String title, List<AppInfo> apps,
                 Runnable openAction) {
-            AdapterItem item = asCaddyCategory(title, apps);
+            AdapterItem item = asCaddyCategory(id, title, apps);
             item.caddyOpenAction = openAction;
             return item;
         }
 
         public static AdapterItem asCaddyAddCategory(Runnable refreshAction) {
             AdapterItem item = new AdapterItem(VIEW_TYPE_CADDY_CATEGORY);
-            item.caddyTitle = "Add category";
+            // The card draws its own label from resources; the title is only compared for equality.
+            item.caddyTitle = "";
             item.caddyIsAddCategory = true;
             item.caddyOpenAction = refreshAction;
             item.caddyApps = new ArrayList<>();
@@ -204,7 +209,6 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
 
         public static AdapterItem asCaddySearchActions() {
             AdapterItem item = new AdapterItem(VIEW_TYPE_CADDY_CATEGORY);
-            item.caddyTitle = "Search";
             item.caddyIsSearchActions = true;
             return item;
         }
@@ -242,7 +246,7 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
          */
         public String caddyIdentity() {
             return app.lawnchair.allapps.caddy.CaddyCardIdentity.INSTANCE.of(
-                    caddyIsSearchActions, caddyIsAddCategory, caddyTitle);
+                    caddyIsSearchActions, caddyIsAddCategory, caddyTitle, caddyCategoryId);
         }
 
         /**
@@ -257,6 +261,7 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 // switching the icon pack still rebinds the card.
                 return itemInfo == null && other.itemInfo == null
                         && java.util.Objects.equals(caddyTitle, other.caddyTitle)
+                        && java.util.Objects.equals(caddyCategoryId, other.caddyCategoryId)
                         && app.lawnchair.allapps.caddy.CaddyCategoryEngine.INSTANCE.sameByKey(
                                 caddyApps, other.caddyApps,
                                 app.lawnchair.allapps.caddy.CaddyCategoryEngine.INSTANCE::appContentKey)
@@ -598,7 +603,8 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         TextView voice = createCaddySearchButton(
-                "Voice", android.R.drawable.ic_btn_speak_now, palette.getAccent(),
+                mActivityContext.getString(R.string.caddy_search_voice),
+                android.R.drawable.ic_btn_speak_now, palette.getAccent(),
                 palette.getForeground(), palette.getButtonSurface(), palette.getOutline());
         LinearLayout.LayoutParams voiceParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
@@ -607,12 +613,14 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
         voice.setOnClickListener(v -> launchCaddyVoiceSearch());
 
         TextView search = createCaddySearchButton(
-                "Search", android.R.drawable.ic_menu_search, palette.getAccent(),
+                mActivityContext.getString(R.string.caddy_search_text),
+                android.R.drawable.ic_menu_search, palette.getAccent(),
                 palette.getForeground(), palette.getButtonSurface(), palette.getOutline());
         card.addView(search, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
         search.setOnClickListener(v -> focusCaddyTextSearch(host));
-        host.setContentDescription("Voice search and text search");
+        host.setContentDescription(
+                mActivityContext.getString(R.string.caddy_search_card_description));
     }
 
     private TextView createCaddySearchButton(
@@ -668,14 +676,16 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
         Intent voiceIntent = new Intent(RecognizerIntent.ACTION_WEB_SEARCH);
         voiceIntent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                 RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        voiceIntent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak an app or search term");
+        voiceIntent.putExtra(RecognizerIntent.EXTRA_PROMPT,
+                mActivityContext.getString(R.string.caddy_voice_prompt));
         try {
             mActivityContext.startActivity(voiceIntent);
         } catch (android.content.ActivityNotFoundException exception) {
             Intent fallback = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             fallback.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                     RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-            fallback.putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak an app or search term");
+            fallback.putExtra(RecognizerIntent.EXTRA_PROMPT,
+                    mActivityContext.getString(R.string.caddy_voice_prompt));
             try {
                 mActivityContext.startActivity(fallback);
             } catch (android.content.ActivityNotFoundException ignored) {
@@ -724,7 +734,7 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
         content.setPadding(dp(20), dp(8), dp(20), dp(4));
         EditText nameInput = new EditText(mActivityContext);
         nameInput.setSingleLine(true);
-        nameInput.setHint("Category name");
+        nameInput.setHint(mActivityContext.getString(R.string.caddy_editor_name_hint));
         content.addView(nameInput, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -755,19 +765,19 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
         }
 
         AlertDialog dialog = new AlertDialog.Builder(mActivityContext)
-                .setTitle("Create Caddy category")
+                .setTitle(mActivityContext.getString(R.string.caddy_editor_title))
                 .setView(content)
                 .setNegativeButton(android.R.string.cancel, null)
                 // Install the positive-button listener after show() so invalid input
                 // does not dismiss the editor before the user can correct it.
-                .setPositiveButton("Create", null)
+                .setPositiveButton(R.string.caddy_editor_create, null)
                 .create();
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String title = nameInput.getText().toString().trim();
             if (title.isEmpty() || selectedKeys.isEmpty()) {
                 android.widget.Toast.makeText(mActivityContext,
-                        "Enter a name and select at least one app",
+                        mActivityContext.getString(R.string.caddy_editor_error_empty),
                         android.widget.Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -778,17 +788,25 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 JSONArray categories = new JSONArray(
                         preferences.getString("categories", "[]"));
 
-                // Category cards are keyed on title, so a duplicate would share its DiffUtil
-                // identity with the existing card and the two could trade contents on refresh.
                 java.util.ArrayList<String> existingTitles = new java.util.ArrayList<>();
                 for (int i = 0; i < categories.length(); i++) {
                     JSONObject stored = categories.optJSONObject(i);
                     if (stored != null) existingTitles.add(stored.optString("title"));
                 }
+                // Automatic categories are not stored, so their titles come from the cards on
+                // screen. Two cards showing the same name are indistinguishable to the user even
+                // though their ids differ, so the editor refuses that name too.
+                for (AdapterItem adapterItem : mApps.getAdapterItems()) {
+                    if (adapterItem.viewType != VIEW_TYPE_CADDY_CATEGORY) continue;
+                    if (adapterItem.caddyIsAddCategory || adapterItem.caddyIsSearchActions) continue;
+                    if (adapterItem.caddyTitle != null && !adapterItem.caddyTitle.isEmpty()) {
+                        existingTitles.add(adapterItem.caddyTitle);
+                    }
+                }
                 if (app.lawnchair.allapps.caddy.CaddyCardIdentity.INSTANCE
                         .duplicateOf(existingTitles, title) != null) {
                     android.widget.Toast.makeText(mActivityContext,
-                            "A category with this name already exists",
+                            mActivityContext.getString(R.string.caddy_editor_error_duplicate),
                             android.widget.Toast.LENGTH_SHORT).show();
                     return;
                 }
@@ -807,7 +825,7 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                         .commit();
                 if (!saved) {
                     android.widget.Toast.makeText(mActivityContext,
-                            "Could not save category. Please try again.",
+                            mActivityContext.getString(R.string.caddy_editor_error_save),
                             android.widget.Toast.LENGTH_SHORT).show();
                     return;
                 }
@@ -817,12 +835,12 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 mApps.onAppsUpdated();
                 dialog.dismiss();
                 android.widget.Toast.makeText(mActivityContext,
-                        "Category created",
+                        mActivityContext.getString(R.string.caddy_editor_created),
                         android.widget.Toast.LENGTH_SHORT).show();
             } catch (org.json.JSONException exception) {
                 Log.e(TAG, "Unable to save Caddy category", exception);
                 android.widget.Toast.makeText(mActivityContext,
-                        "Could not create category",
+                        mActivityContext.getString(R.string.caddy_editor_error_create),
                         android.widget.Toast.LENGTH_SHORT).show();
             }
         });

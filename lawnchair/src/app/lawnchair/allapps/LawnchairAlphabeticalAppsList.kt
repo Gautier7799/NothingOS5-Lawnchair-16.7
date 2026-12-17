@@ -6,12 +6,13 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import app.lawnchair.allapps.categories.AppCategories
 import app.lawnchair.data.folder.FolderEntry
 import app.lawnchair.data.folder.model.FolderViewModel
 import app.lawnchair.launcher
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.preferences2.PreferenceManager2
-import app.lawnchair.util.categorizeAppsWithSystemAndGoogle
+import app.lawnchair.util.categorizeAppsById
 import com.android.launcher3.InvariantDeviceProfile.OnIDPChangeListener
 import com.android.launcher3.allapps.AllAppsStore
 import com.android.launcher3.allapps.AlphabeticalAppsList
@@ -105,7 +106,7 @@ class LawnchairAlphabeticalAppsList<T>(
 
             // User-created Caddy categories take priority over automatic grouping.
             // Persisted component keys keep each app in the category selected by the user.
-            val customCategories = mutableListOf<Pair<String, List<AppInfo>>>()
+            val customCategories = mutableListOf<Triple<String, String, List<AppInfo>>>()
             val customAssignedKeys = linkedSetOf<String>()
             runCatching {
                 val stored = context.getSharedPreferences(
@@ -125,7 +126,7 @@ class LawnchairAlphabeticalAppsList<T>(
                             app.componentName?.flattenToString()?.let { it in selectedKeys } == true
                     }
                     if (selectedApps.isNotEmpty()) {
-                        customCategories.add(title to selectedApps)
+                        customCategories.add(Triple(AppCategories.custom(title), title, selectedApps))
                         // Normalize both current and legacy stored keys so an app cannot
                         // appear again in an automatically generated category.
                         customAssignedKeys.addAll(selectedApps.map { it.toComponentKey().toString() })
@@ -136,24 +137,24 @@ class LawnchairAlphabeticalAppsList<T>(
             val automaticApps = validApps.filterNot {
                 it.toComponentKey().toString() in customAssignedKeys
             }
-            val finalCategorizedApps = categorizeAppsWithSystemAndGoogle(automaticApps, context)
+            val finalCategorizedApps = categorizeAppsById(automaticApps, context)
 
             // Native Launcher folders automatically collapse when they contain one item.
             // Keep Caddy cards compatible with that behavior by collecting singleton categories
             // into Other, so every rendered category card contains at least two apps.
             val caddyCategories = linkedMapOf<String, MutableList<AppInfo>>()
-            finalCategorizedApps.forEach { (category, apps) ->
+            finalCategorizedApps.forEach { (id, apps) ->
                 if (apps.size > 1) {
-                    caddyCategories.getOrPut(category) { mutableListOf() }.addAll(apps)
+                    caddyCategories.getOrPut(id) { mutableListOf() }.addAll(apps)
                 } else if (apps.size == 1) {
-                    caddyCategories.getOrPut("Other") { mutableListOf() }.addAll(apps)
+                    caddyCategories.getOrPut(AppCategories.OTHER) { mutableListOf() }.addAll(apps)
                 }
             }
 
-            customCategories.forEach { (category, apps) ->
+            customCategories.forEach { (id, title, apps) ->
                 mAdapterItems.add(
-                    AdapterItem.asCaddyCategory(category, apps) {
-                        sessionCategoryUse[category] = ++sessionUseSequence
+                    AdapterItem.asCaddyCategory(id, title, apps) {
+                        sessionCategoryUse[id] = ++sessionUseSequence
                         updateAdapterItems()
                     },
                 )
@@ -162,13 +163,13 @@ class LawnchairAlphabeticalAppsList<T>(
 
             // Category order is session-aware: opening an automatic category moves it
             // to the front for the remainder of this launcher session.
-            val orderedCategories = caddyCategories.entries.sortedByDescending { (category, _) ->
-                sessionCategoryUse[category] ?: Long.MIN_VALUE
+            val orderedCategories = caddyCategories.entries.sortedByDescending { (id, _) ->
+                sessionCategoryUse[id] ?: Long.MIN_VALUE
             }
-            orderedCategories.forEach { (category, apps) ->
+            orderedCategories.forEach { (id, apps) ->
                 mAdapterItems.add(
-                    AdapterItem.asCaddyCategory(category, apps) {
-                        sessionCategoryUse[category] = ++sessionUseSequence
+                    AdapterItem.asCaddyCategory(id, AppCategories.title(context, id), apps) {
+                        sessionCategoryUse[id] = ++sessionUseSequence
                         updateAdapterItems()
                     },
                 )

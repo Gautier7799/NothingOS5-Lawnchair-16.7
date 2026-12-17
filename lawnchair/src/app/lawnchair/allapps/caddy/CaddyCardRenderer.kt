@@ -134,7 +134,11 @@ object CaddyCardRenderer {
 
         val makeTitle = {
             val titleView = TextView(context)
-            titleView.text = if (isAddCategory) "+  Add category" else title
+            titleView.text = if (isAddCategory) {
+                context.getString(R.string.caddy_add_category)
+            } else {
+                title
+            }
             titleView.setTextColor(foreground)
             titleView.textSize = if (fitGridToHost) 17f else 14f
             titleView.typeface = Typeface.DEFAULT_BOLD
@@ -167,7 +171,7 @@ object CaddyCardRenderer {
                     1f,
                 ),
             )
-            host.contentDescription = "Add a custom app category"
+            host.contentDescription = context.getString(R.string.caddy_add_category_description)
             return
         }
 

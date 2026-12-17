@@ -76,6 +76,36 @@ class CaddyCardIdentityTest {
     }
 
     @Test
+    fun anIdOutranksTheTitleSoTranslationCannotReshuffleCards() {
+        // "Tools" and "الأدوات" are the same category. Keying identity on the title would make
+        // DiffUtil treat them as different cards after a language change.
+        assertThat(CaddyCardIdentity.of(false, false, "Tools", "flowerpot:tools"))
+            .isEqualTo(CaddyCardIdentity.of(false, false, "الأدوات", "flowerpot:tools"))
+    }
+
+    @Test
+    fun categoriesWithDifferentIdsStayApartEvenWithTheSameTitle() {
+        // A user category named "Tools" and the automatic one are two cards that happen to share
+        // a name; they must not trade contents.
+        assertThat(CaddyCardIdentity.of(false, false, "Tools", "flowerpot:tools"))
+            .isNotEqualTo(CaddyCardIdentity.of(false, false, "Tools", "custom:Tools"))
+    }
+
+    @Test
+    fun utilityCardsIgnoreTheId() {
+        assertThat(CaddyCardIdentity.of(true, false, null, "flowerpot:tools"))
+            .isEqualTo("search-actions")
+        assertThat(CaddyCardIdentity.of(false, true, "", "flowerpot:tools"))
+            .isEqualTo("add-category")
+    }
+
+    @Test
+    fun aBlankIdFallsBackToTheTitle() {
+        assertThat(CaddyCardIdentity.of(false, false, "Media", ""))
+            .isEqualTo(CaddyCardIdentity.category("Media"))
+    }
+
+    @Test
     fun utilityCardsHaveStableIdentities() {
         assertThat(CaddyCardIdentity.of(true, false, null))
             .isEqualTo(CaddyCardIdentity.of(true, false, "anything"))
