@@ -3,7 +3,7 @@ package com.google.android.libraries.launcherclient;
 import android.annotation.SuppressLint;
 import android.content.ComponentName;
 import android.content.Context;
-import android.os.IBinder
+import android.os.IBinder;
 import android.os.Build;
 
 import java.lang.ref.WeakReference;
