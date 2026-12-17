@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import app.lawnchair.allapps.caddy.CaddyCategoryEditor
 import app.lawnchair.allapps.categories.AppCategories
 import app.lawnchair.allapps.categories.CategoryRepositoryProvider
 import app.lawnchair.data.folder.FolderEntry
@@ -126,14 +127,14 @@ class LawnchairAlphabeticalAppsList<T>(
         caddyRequestedKey = key
         // Flowerpot creates its pots on the main thread; make sure they exist before the
         // matching work moves to the background.
-        Flowerpot.Manager.getInstance(context)
+        Flowerpot.Manager.getInstance(context.launcher)
         caddyExecutor.execute {
             val plan = runCatching { computeCaddyPlan(apps, key) }
                 .onFailure { Log.w(TAG, "Unable to group App Library categories", it) }
                 .getOrNull() ?: return@execute
             caddyMainHandler.post {
                 if (caddyRequestedKey != plan.inputKey) return@post
-                if ((context as? Activity)?.isDestroyed == true) return@post
+                if ((context.launcher as? Activity)?.isDestroyed == true) return@post
                 caddyPlanCache = plan
                 updateAdapterItems()
             }
@@ -151,7 +152,7 @@ class LawnchairAlphabeticalAppsList<T>(
 
         val custom = ArrayList<CaddyGroup>()
         val assigned = HashSet<String>()
-        CategoryRepositoryProvider.get(context).categories().forEach { record ->
+        CategoryRepositoryProvider.get(context.launcher).categories().forEach { record ->
             val keys = record.appKeys.mapNotNull { stored ->
                 if (stored in installed) stored else legacyKeys[stored]
             }.distinct()
@@ -181,7 +182,7 @@ class LawnchairAlphabeticalAppsList<T>(
     private fun caddyPlanKey(apps: List<AppInfo>): Int {
         var hash = apps.size
         apps.forEach { hash = 31 * hash + it.toComponentKey().hashCode() }
-        CategoryRepositoryProvider.get(context).categories().forEach { record ->
+        CategoryRepositoryProvider.get(context.launcher).categories().forEach { record ->
             hash = 31 * hash + record.id.hashCode()
             hash = 31 * hash + record.title.hashCode()
             hash = 31 * hash + record.appKeys.hashCode()
@@ -231,12 +232,23 @@ class LawnchairAlphabeticalAppsList<T>(
             plan.custom.forEach { group ->
                 val apps = group.appKeys.mapNotNull { installed[it] }
                 if (apps.isEmpty()) return@forEach
-                mAdapterItems.add(
-                    AdapterItem.asCaddyCategory(group.id, group.title, apps) {
-                        sessionCategoryUse[group.id] = ++sessionUseSequence
-                        updateAdapterItems()
-                    },
-                )
+                val item = AdapterItem.asCaddyCategory(group.id, group.title, apps) {
+                    sessionCategoryUse[group.id] = ++sessionUseSequence
+                    updateAdapterItems()
+                }
+                // Long-pressing a user category edits it: the card is not draggable, so the
+                // gesture is free and the panel does not need a second toolbar.
+                item.caddyEditAction = Runnable {
+                    val record = CategoryRepositoryProvider.get(context.launcher).categories()
+                        .firstOrNull { it.id == group.id }
+                    CaddyCategoryEditor.show(
+                        context.launcher,
+                        validApps,
+                        record,
+                        plan.automatic.map { AppCategories.title(context.launcher, it.id) },
+                    ) { updateAdapterItems() }
+                }
+                mAdapterItems.add(item)
                 position++
             }
 

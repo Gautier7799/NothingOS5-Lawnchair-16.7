@@ -157,6 +157,8 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
         public boolean caddyIsSearchActions;
         public boolean caddyIsAddCategory;
         public Runnable caddyOpenAction;
+        // Set for user-created categories only: long-pressing the card edits or deletes it.
+        public Runnable caddyEditAction;
 
         /**
          * Factory method for AppIcon AdapterItem
@@ -563,7 +565,11 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 // Dragging a card to the home screen is no longer supported: the drop path
                 // (native folder / Dossier card) was removed, so the card surface and its
                 // preview icons must not start a card drag.
-                null,
+                () -> {
+                    if (item.caddyEditAction == null) return false;
+                    item.caddyEditAction.run();
+                    return true;
+                },
                 (icon, app) -> {
                     icon.setOnFocusChangeListener(mIconFocusListener);
                     icon.setOnClickListener(mOnIconClickListener);
@@ -717,109 +723,44 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
      */
     private void showCaddyCategoryEditor(AdapterItem item) {
         java.util.LinkedHashMap<String, AppInfo> available = new java.util.LinkedHashMap<>();
+        java.util.ArrayList<AppInfo> apps = new java.util.ArrayList<>();
         for (AdapterItem adapterItem : mApps.getAdapterItems()) {
             if (adapterItem.caddyApps == null) continue;
             for (AppInfo app : adapterItem.caddyApps) {
-                if (app != null && app.componentName != null) {
-                    available.put(new com.android.launcher3.util.ComponentKey(app.componentName, app.user).toString(), app);
-                }
+                if (app == null || app.componentName == null) continue;
+                String key = new com.android.launcher3.util.ComponentKey(app.componentName, app.user)
+                        .toString();
+                if (available.put(key, app) == null) apps.add(app);
             }
         }
-        if (available.isEmpty()) return;
+        if (apps.isEmpty()) return;
 
-        LinearLayout content = new LinearLayout(mActivityContext);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(20), dp(8), dp(20), dp(4));
-        EditText nameInput = new EditText(mActivityContext);
-        nameInput.setSingleLine(true);
-        nameInput.setHint(mActivityContext.getString(R.string.caddy_editor_name_hint));
-        content.addView(nameInput, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        app.lawnchair.allapps.caddy.CaddyCategoryEditor.show(
+                mActivityContext,
+                apps,
+                null,
+                caddyOnScreenCategoryTitles(),
+                () -> {
+                    mApps.onAppsUpdated();
+                    return kotlin.Unit.INSTANCE;
+                });
+    }
 
-        ScrollView appScroll = new ScrollView(mActivityContext);
-        LinearLayout choices = new LinearLayout(mActivityContext);
-        choices.setOrientation(LinearLayout.VERTICAL);
-        appScroll.addView(choices);
-        content.addView(appScroll, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(320)));
-
-        java.util.ArrayList<String> componentKeys = new java.util.ArrayList<>(available.keySet());
-        java.util.ArrayList<String> selectedKeys = new java.util.ArrayList<>();
-        for (String key : componentKeys) {
-            AppInfo app = available.get(key);
-            CheckBox checkBox = new CheckBox(mActivityContext);
-            checkBox.setText(app.title);
-            checkBox.setTextSize(14);
-            checkBox.setTag(key);
-            choices.addView(checkBox, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            checkBox.setOnCheckedChangeListener((button, checked) -> {
-                if (checked) {
-                    if (!selectedKeys.contains(key)) selectedKeys.add(key);
-                } else {
-                    selectedKeys.remove(key);
-                }
-            });
+    /**
+     * Names of the categories currently on screen, including the automatic ones that are not
+     * stored. Two cards showing the same name are indistinguishable to the user even though
+     * their ids differ, so the editor refuses that name too.
+     */
+    private java.util.ArrayList<String> caddyOnScreenCategoryTitles() {
+        java.util.ArrayList<String> titles = new java.util.ArrayList<>();
+        for (AdapterItem adapterItem : mApps.getAdapterItems()) {
+            if (adapterItem.viewType != VIEW_TYPE_CADDY_CATEGORY) continue;
+            if (adapterItem.caddyIsAddCategory || adapterItem.caddyIsSearchActions) continue;
+            if (adapterItem.caddyTitle != null && !adapterItem.caddyTitle.isEmpty()) {
+                titles.add(adapterItem.caddyTitle);
+            }
         }
-
-        AlertDialog dialog = new AlertDialog.Builder(mActivityContext)
-                .setTitle(mActivityContext.getString(R.string.caddy_editor_title))
-                .setView(content)
-                .setNegativeButton(android.R.string.cancel, null)
-                // Install the positive-button listener after show() so invalid input
-                // does not dismiss the editor before the user can correct it.
-                .setPositiveButton(R.string.caddy_editor_create, null)
-                .create();
-        dialog.show();
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String title = nameInput.getText().toString().trim();
-            if (title.isEmpty() || selectedKeys.isEmpty()) {
-                android.widget.Toast.makeText(mActivityContext,
-                        mActivityContext.getString(R.string.caddy_editor_error_empty),
-                        android.widget.Toast.LENGTH_SHORT).show();
-                return;
-            }
-            app.lawnchair.allapps.categories.CategoryRepository repository =
-                    app.lawnchair.allapps.categories.CategoryRepositoryProvider.INSTANCE
-                            .get(mActivityContext);
-
-            // Automatic categories are not stored, so their names come from the cards on screen.
-            // Two cards showing the same name are indistinguishable to the user even though
-            // their ids differ, so the editor refuses that name too.
-            java.util.ArrayList<String> onScreenTitles = new java.util.ArrayList<>();
-            for (AdapterItem adapterItem : mApps.getAdapterItems()) {
-                if (adapterItem.viewType != VIEW_TYPE_CADDY_CATEGORY) continue;
-                if (adapterItem.caddyIsAddCategory || adapterItem.caddyIsSearchActions) continue;
-                if (adapterItem.caddyTitle != null && !adapterItem.caddyTitle.isEmpty()) {
-                    onScreenTitles.add(adapterItem.caddyTitle);
-                }
-            }
-            if (repository.duplicateOf(title, onScreenTitles) != null) {
-                android.widget.Toast.makeText(mActivityContext,
-                        mActivityContext.getString(R.string.caddy_editor_error_duplicate),
-                        android.widget.Toast.LENGTH_SHORT).show();
-                return;
-            }
-
-            // A null result here means the write itself failed; the repository only reports
-            // success once the document is on disk.
-            app.lawnchair.allapps.categories.CategoryRecord created =
-                    repository.add(title, selectedKeys);
-            if (created == null) {
-                android.widget.Toast.makeText(mActivityContext,
-                        mActivityContext.getString(R.string.caddy_editor_error_save),
-                        android.widget.Toast.LENGTH_SHORT).show();
-                return;
-            }
-
-            // Re-run the complete apps update pipeline so the new category is
-            // loaded from persistent storage and diffed into the visible drawer.
-            mApps.onAppsUpdated();
-            dialog.dismiss();
-            android.widget.Toast.makeText(mActivityContext,
-                    mActivityContext.getString(R.string.caddy_editor_created),
-                    android.widget.Toast.LENGTH_SHORT).show();
-        });
+        return titles;
     }
 
     private int dp(float value) {
