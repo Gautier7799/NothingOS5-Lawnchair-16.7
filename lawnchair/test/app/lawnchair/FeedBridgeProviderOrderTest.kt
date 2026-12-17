@@ -31,36 +31,36 @@ class FeedBridgeProviderOrderTest {
 
     @Test
     fun theOfficialAppIsAlwaysTheLastResort() {
-        val order = FeedBridge.providerOrder()
+        val order = FeedProviderOrder.packages
 
         assertEquals(
             "the official Google app must close the list",
-            FeedBridge.GOOGLE_GSA_PACKAGE,
+            FeedProviderOrder.GOOGLE,
             order.last(),
         )
         assertTrue(
             "the official Google app must be present at all",
-            FeedBridge.GOOGLE_GSA_PACKAGE in order,
+            FeedProviderOrder.GOOGLE in order,
         )
     }
 
     @Test
     fun bridgesKeepWinningOverTheOfficialApp() {
-        val order = FeedBridge.providerOrder()
+        val order = FeedProviderOrder.packages
 
         assertTrue(
             "the Pixel bridge must be tried before the official app",
-            order.indexOf("com.google.android.apps.nexuslauncher") < order.indexOf(FeedBridge.GOOGLE_GSA_PACKAGE),
+            order.indexOf("com.google.android.apps.nexuslauncher") < order.indexOf(FeedProviderOrder.GOOGLE),
         )
         assertTrue(
             "lawnfeed must be tried before the official app",
-            order.indexOf("app.lawnchair.lawnfeed") < order.indexOf(FeedBridge.GOOGLE_GSA_PACKAGE),
+            order.indexOf("app.lawnchair.lawnfeed") < order.indexOf(FeedProviderOrder.GOOGLE),
         )
     }
 
     @Test
     fun everyEntryIsDistinct() {
-        val order = FeedBridge.providerOrder()
+        val order = FeedProviderOrder.packages
 
         assertEquals("a duplicated entry would resolve twice", order.size, order.distinct().size)
     }

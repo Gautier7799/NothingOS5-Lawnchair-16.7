@@ -54,11 +54,15 @@ class FeedBridge(private val context: Context) {
     }
     private val prefs by lazy { PreferenceManager.getInstance(context) }
     private val bridgePackages by lazy {
-        listOf(
-            PixelBridgeInfo(NEXUS_PACKAGE, R.integer.bridge_signature_hash),
-            BridgeInfo(LAWNFEED_PACKAGE, R.integer.lawnfeed_signature_hash),
-            GoogleBridgeInfo(),
-        )
+        FeedProviderOrder.packages.map { packageName ->
+            when (packageName) {
+                FeedProviderOrder.NEXUS ->
+                    PixelBridgeInfo(packageName, R.integer.bridge_signature_hash)
+                FeedProviderOrder.LAWNFEED ->
+                    BridgeInfo(packageName, R.integer.lawnfeed_signature_hash)
+                else -> GoogleBridgeInfo()
+            }
+        }
     }
 
     @JvmOverloads
@@ -212,19 +216,9 @@ class FeedBridge(private val context: Context) {
     ) {
         private const val TAG = "FeedBridge"
         private const val OVERLAY_ACTION = "com.android.launcher3.WINDOW_OVERLAY"
-        private const val LAWNFEED_PACKAGE = "app.lawnchair.lawnfeed"
-        private const val NEXUS_PACKAGE = "com.google.android.apps.nexuslauncher"
-        const val GOOGLE_GSA_PACKAGE = "com.google.android.googlequicksearchbox"
-        const val REVANCED_GSA_PACKAGE = "app.revanced.android.googlequicksearchbox"
-
-        /**
-         * The packages a blank provider preference resolves through, in order.
-         *
-         * The official Google app is last so an installed bridge keeps winning, and it is always
-         * present so a phone with nothing else still gets a working feed page.
-         */
-        @JvmStatic
-        fun providerOrder(): List<String> = listOf(NEXUS_PACKAGE, LAWNFEED_PACKAGE, GOOGLE_GSA_PACKAGE)
+        private const val LAWNFEED_PACKAGE = FeedProviderOrder.LAWNFEED
+        const val GOOGLE_GSA_PACKAGE = FeedProviderOrder.GOOGLE
+        const val REVANCED_GSA_PACKAGE = FeedProviderOrder.REVANCED_GOOGLE
 
         private val dynamicWhitelistPackages = setOf(
             REVANCED_GSA_PACKAGE,
