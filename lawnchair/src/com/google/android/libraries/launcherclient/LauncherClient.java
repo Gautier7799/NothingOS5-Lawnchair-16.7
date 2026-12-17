@@ -8,7 +8,7 @@ import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Point;
-import android.net.Uri
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -22,7 +22,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.view.WindowManager.LayoutParams;
 
-import androidx.annotation.NonNull
+import androidx.annotation.NonNull;
 import androidx.core.os.BundleCompat;
 
 import app.lawnchair.FeedBridge;
