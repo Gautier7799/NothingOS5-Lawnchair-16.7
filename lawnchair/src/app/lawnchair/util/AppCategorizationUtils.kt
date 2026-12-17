@@ -44,13 +44,10 @@ fun categorizeAppsById(
         val componentKey = app.toComponentKey().toString()
         if (!seenKeys.add(componentKey)) return@forEach
 
-        val intent = app.intent
-
         // Check Google apps first because some are also preinstalled system apps.
         when {
             packageName.startsWith("com.google.") -> googleApps.add(app)
-            intent != null && ApplicationInfoWrapper(context, intent).isSystem() ->
-                systemApps.add(app)
+            app.isSystemApp(context) -> systemApps.add(app)
             else -> otherApps.add(app)
         }
     }
@@ -85,6 +82,10 @@ fun categorizeAppsById(
     add(AppCategories.OTHER, uncategorized)
 
     return result
+}
+
+private fun AppInfo.isSystemApp(context: Context): Boolean {
+    return intent?.let { ApplicationInfoWrapper(context, it).isSystem() } == true
 }
 
 /**

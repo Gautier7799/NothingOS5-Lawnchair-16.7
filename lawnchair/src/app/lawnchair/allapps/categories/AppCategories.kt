@@ -51,13 +51,14 @@ object AppCategories {
         id == SYSTEM -> context.getString(R.string.app_category_system)
         id == GOOGLE -> context.getString(R.string.app_category_google)
         id == OTHER -> context.getString(R.string.app_category_other)
-        id.startsWith(FLOWERPOT_PREFIX) -> {
-            val potSlug = id.removePrefix(FLOWERPOT_PREFIX)
-            val resource = flowerpotTitles[potSlug]
-            if (resource != null) context.getString(resource) else prettify(potSlug)
-        }
+        id.startsWith(FLOWERPOT_PREFIX) -> flowerpotTitle(context, id.removePrefix(FLOWERPOT_PREFIX))
         id.startsWith(CUSTOM_PREFIX) -> id.removePrefix(CUSTOM_PREFIX)
         else -> id
+    }
+
+    private fun flowerpotTitle(context: Context, potSlug: String): String {
+        val resource = flowerpotTitles[potSlug]
+        return if (resource != null) context.getString(resource) else prettify(potSlug)
     }
 
     /**
