@@ -30,7 +30,10 @@ import app.lawnchair.FeedBridge.BridgeInfo;
 import java.lang.ref.WeakReference;
 
 public class LauncherClient {
+    private static final long OFFICIAL_FALLBACK_DELAY_MS = 3000;
     private static int apiVersion = -1;
+
+    private boolean mOfficialFallbackDone;
 
     private ILauncherOverlay mOverlay;
     public final IScrollCallback mScrollCallback;
@@ -44,7 +47,7 @@ public class LauncherClient {
             if (intent != null && intent.getData() != null) {
                 FeedBridge.refreshSignature(context, intent.getData().getSchemeSpecificPart());
             }
-            loadApiVersion(context);
+            loadApiVersion(context, false);
             reconnect();
         }
     };
@@ -167,7 +170,7 @@ public class LauncherClient {
         FeedBridge.refreshSignatures(activity);
 
         if (apiVersion <= 0) {
-            loadApiVersion(activity);
+            loadApiVersion(activity, false);
         }
 
         connect();
@@ -277,15 +280,60 @@ public class LauncherClient {
         if (!mDestroyed && (!mLauncherService.connect() || !mBaseService.connect())) {
             mActivity.runOnUiThread(() -> setServiceState(0));
         }
+        scheduleOfficialFallback();
     }
 
     public void reconnect() {
+        setDirectConnection(false);
+        rebind();
+    }
+
+    private void rebind() {
         mBaseService.disconnect();
         mLauncherService.disconnect();
-        LauncherClient.loadApiVersion(mActivity);
+        LauncherClient.loadApiVersion(mActivity, mBaseService.isDirectConnection());
         if ((mActivityState & 2) != 0) {
             connect();
         }
+    }
+
+    private void setDirectConnection(boolean direct) {
+        mBaseService.setDirectConnection(direct);
+        mLauncherService.setDirectConnection(direct);
+    }
+
+    /**
+     * Binds the official provider when the resolved bridge never hands over an overlay.
+     *
+     * A bridge can accept the bind and still never attach a window - the Pixel bridge did exactly
+     * that on Android 17 - which leaves the launcher with a connected service, no overlay, and a
+     * swipe that does nothing. When the user has not picked a provider themselves, the official
+     * Google app is tried directly after a short grace period, once per client.
+     */
+    private void scheduleOfficialFallback() {
+        if (mOfficialFallbackDone || mDestroyed || mOverlay != null) {
+            return;
+        }
+        FeedBridge feedBridge = FeedBridge.Companion.getInstance(mActivity);
+        if (feedBridge.isExplicitProvider()) {
+            return;
+        }
+        BridgeInfo bridge = feedBridge.resolveBridge();
+        if (bridge == null || FeedBridge.GOOGLE_GSA_PACKAGE.equals(bridge.getPackageName())) {
+            return;
+        }
+        final String bridged = bridge.getPackageName();
+        mActivity.getWindow().getDecorView().postDelayed(() -> {
+            if (mDestroyed || mOverlay != null || mOfficialFallbackDone) {
+                return;
+            }
+            mOfficialFallbackDone = true;
+            Log.w("LauncherClient", "No overlay from " + bridged + " after "
+                    + OFFICIAL_FALLBACK_DELAY_MS + " ms, binding "
+                    + FeedBridge.GOOGLE_GSA_PACKAGE + " directly");
+            setDirectConnection(true);
+            rebind();
+        }, OFFICIAL_FALLBACK_DELAY_MS);
     }
 
     public final void setLayoutParams(LayoutParams layoutParams) {
@@ -461,8 +509,8 @@ public class LauncherClient {
                         .build());
     }
 
-    private static void loadApiVersion(Context context) {
-        boolean useBridge = FeedBridge.useBridge(context);
+    private static void loadApiVersion(Context context, boolean direct) {
+        boolean useBridge = FeedBridge.useBridge(context) && !direct;
         int version = readApiVersion(context, getIntent(context, useBridge), 0);
         if (useBridge && version == 0) {
             version = readApiVersion(context, getIntent(context, false), 1);

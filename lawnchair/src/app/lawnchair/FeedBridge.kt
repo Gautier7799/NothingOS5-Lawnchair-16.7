@@ -58,8 +58,10 @@ class FeedBridge(private val context: Context) {
             when (packageName) {
                 FeedProviderOrder.NEXUS ->
                     PixelBridgeInfo(packageName, R.integer.bridge_signature_hash)
+
                 FeedProviderOrder.LAWNFEED ->
                     BridgeInfo(packageName, R.integer.lawnfeed_signature_hash)
+
                 else -> GoogleBridgeInfo()
             }
         }
@@ -88,6 +90,9 @@ class FeedBridge(private val context: Context) {
     }
 
     private fun customBridgeAvailable() = customBridgeOrNull()?.isAvailable() == true
+
+    /** True when the user picked a provider, rather than falling back to the list. */
+    fun isExplicitProvider(): Boolean = prefs.feedProvider.get().isNotBlank()
 
     fun isInstalled(): Boolean {
         return customBridgeAvailable() || !shouldUseFeed || bridgePackages.any { it.isAvailable() }

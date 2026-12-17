@@ -10,6 +10,7 @@ import app.lawnchair.FeedBridge;
 
 public class BaseClientService implements ServiceConnection {
     private boolean mConnected;
+    private boolean mDirectConnection;
     private final Context mContext;
     private final int mFlags;
     private final ServiceConnection mBridge;
@@ -24,7 +25,7 @@ public class BaseClientService implements ServiceConnection {
 
     public final boolean connect() {
         if (!mConnected) {
-            boolean proxy = FeedBridge.useBridge(mContext);
+            boolean proxy = FeedBridge.useBridge(mContext) && !mDirectConnection;
             Intent intent = LauncherClient.getIntent(mContext, proxy);
             mConnected = bind(intent);
             if (!mConnected && proxy) {
@@ -44,11 +45,20 @@ public class BaseClientService implements ServiceConnection {
         return mConnected;
     }
 
+    public final void setDirectConnection(boolean direct) {
+        mDirectConnection = direct;
+    }
+
+    public final boolean isDirectConnection() {
+        return mDirectConnection;
+    }
+
     private boolean bind(Intent intent) {
         try {
             return mContext.bindService(intent, mBridge, mFlags);
         } catch (Throwable e) {
-            Log.e("LauncherClient", "Unable to connect to overlay service " + intent.getPackage(), e);
+            String target = intent.getPackage();
+            Log.e("LauncherClient", "Unable to connect to " + target, e);
             return false;
         }
     }
