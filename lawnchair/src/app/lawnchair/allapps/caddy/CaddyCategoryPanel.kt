@@ -129,7 +129,7 @@ class CaddyCategoryPanel @JvmOverloads constructor(
     private fun glassBottom() = Color.rgb(25, 33, 35)
 
     /** Fills the panel with [apps] under [title] and sizes it to the host. */
-    fun bind(title: CharSequence?, apps: List<AppInfo>, onEdit: (() -> Unit)? = null) {
+    fun bind(title: CharSequence?, apps: List<AppInfo>, onEdit: Runnable? = null) {
         panel.removeAllViews()
 
         val density = resources.displayMetrics.density
@@ -188,7 +188,7 @@ class CaddyCategoryPanel @JvmOverloads constructor(
      * Title, app count and the two actions, laid out start-to-end so Arabic and French read
      * the same way the rest of the launcher does.
      */
-    private fun header(title: CharSequence?, appCount: Int, onEdit: (() -> Unit)?): View {
+    private fun header(title: CharSequence?, appCount: Int, onEdit: Runnable?): View {
         val row = LinearLayout(context)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
@@ -220,7 +220,7 @@ class CaddyCategoryPanel @JvmOverloads constructor(
         )
 
         if (onEdit != null) {
-            row.addView(action(R.string.caddy_panel_edit) { onEdit() })
+            row.addView(action(R.string.caddy_panel_edit) { onEdit.run() })
         }
         row.addView(action(R.string.caddy_panel_close) { close(true) })
         return row
@@ -448,7 +448,7 @@ class CaddyCategoryPanel @JvmOverloads constructor(
             launcher: Launcher,
             title: CharSequence?,
             apps: List<AppInfo>,
-            onEdit: (() -> Unit)? = null,
+            onEdit: Runnable? = null,
         ) {
             if (apps.isEmpty()) return
 
