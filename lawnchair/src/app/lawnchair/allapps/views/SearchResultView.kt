@@ -11,6 +11,7 @@ import app.lawnchair.search.adapter.START_PAGE
 import app.lawnchair.search.adapter.SearchTargetCompat
 import app.lawnchair.search.adapter.WEB_SUGGESTION
 import com.android.app.search.LayoutType
+import com.android.launcher3.R
 
 sealed interface SearchResultView {
 
@@ -50,7 +51,7 @@ sealed interface SearchResultView {
         searchTargetIntent.resolveActivity(context.packageManager)?.let {
             context.startActivity(searchTargetIntent)
         } ?: run {
-            Toast.makeText(context, "No app found to handle this action", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, R.string.search_no_app_found, Toast.LENGTH_SHORT).show()
         }
     }
 

@@ -121,6 +121,30 @@ class CaddyPanelLayoutTest {
      * icon, so the drawable hung below its frame and covered the row underneath.
      */
     @Test
+    fun fullHeightPx_fillsTheHostMinusTheMargin() {
+        val density = 2.625f
+        val host = 2400
+
+        val height = CaddyPanelLayout.fullHeightPx(host, density)
+
+        val margin = CaddyPanelLayout.VERTICAL_MARGIN_DP * density
+        assertTrue(
+            "a full-height panel must leave only the margin, was $height for host $host",
+            height <= host && height >= host - margin * 2 - 1,
+        )
+    }
+
+    @Test
+    fun fullHeightPx_neverCollapsesBelowTheMinimum() {
+        val height = CaddyPanelLayout.fullHeightPx(40, 2f)
+
+        assertTrue(
+            "a tiny host must still give a usable panel, was $height",
+            height >= CaddyPanelLayout.MIN_HEIGHT_DP,
+        )
+    }
+
+    @Test
     fun iconFrameAlwaysContainsTheIcon() {
         val frame = 68
         for (iconSize in listOf(48, 57, 60, 66)) {

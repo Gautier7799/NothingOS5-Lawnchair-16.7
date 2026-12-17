@@ -17,11 +17,13 @@
 package app.lawnchair.allapps.caddy
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
@@ -31,6 +33,7 @@ import android.widget.FrameLayout
 import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import app.lawnchair.util.resolveFolderPreviewColor
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.R
@@ -118,6 +121,7 @@ object CaddyCardRenderer {
         // The workspace card paints its own surface so it survives content rebuilds; drawing a
         // second surface here would stack two rounded rectangles and double the outline.
         if (drawSurface) card.background = background
+        if (cardClick != null) card.foreground = pressRipple(context, accent, background)
         // Never clip the card's content to its rounded outline. An outline clip is a rounded
         // mask at the card's corner radius, so an icon near an edge loses its outer pixels and
         // reads as a squeezed, non-circular icon. The card keeps its rounded background; only
@@ -134,7 +138,11 @@ object CaddyCardRenderer {
 
         val makeTitle = {
             val titleView = TextView(context)
-            titleView.text = if (isAddCategory) "+  Add category" else title
+            titleView.text = if (isAddCategory) {
+                context.getString(R.string.caddy_add_category)
+            } else {
+                title
+            }
             titleView.setTextColor(foreground)
             titleView.textSize = if (fitGridToHost) 17f else 14f
             titleView.typeface = Typeface.DEFAULT_BOLD
@@ -167,7 +175,7 @@ object CaddyCardRenderer {
                     1f,
                 ),
             )
-            host.contentDescription = "Add a custom app category"
+            host.contentDescription = context.getString(R.string.caddy_add_category_description)
             return
         }
 
@@ -377,6 +385,26 @@ object CaddyCardRenderer {
             }
         }
         return resolveFolderPreviewColor(context)
+    }
+
+    /**
+     * A ripple clipped to the card's own corner radius.
+     *
+     * The card is clickable but had no press feedback at all: touching it changed nothing on
+     * screen until the category opened. The mask is a second rounded drawable because a ripple
+     * without a mask paints a rectangle over the rounded corners.
+     */
+    private fun pressRipple(context: Context, accent: Int, card: GradientDrawable): RippleDrawable {
+        val mask = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = card.cornerRadius
+            setColor(Color.WHITE)
+        }
+        return RippleDrawable(
+            ColorStateList.valueOf(ColorUtils.setAlphaComponent(accent, 0x33)),
+            null,
+            mask,
+        )
     }
 
     private fun dp(context: Context, value: Float): Int = Utilities.dpToPx(value, context)

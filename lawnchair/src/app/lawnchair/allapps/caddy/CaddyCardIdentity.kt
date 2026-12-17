@@ -25,14 +25,15 @@ package app.lawnchair.allapps.caddy
  * that moved (opening a category moves it to the front) handed its content to a neighbouring
  * card's view and the next refresh swapped it back. Cards visibly traded contents.
  *
- * A category is identified by its title: it is what the card shows, it is what the grouping keys
- * on, and it survives reordering. The utility cards are separate kinds, so each gets its own token
- * and can never match a category. These functions take primitives so the matching rules are
- * testable without Android types.
+ * A category is identified by its stable id, which survives reordering and translation; the title
+ * is only a fallback for a card built without an id. The utility cards are separate kinds, so each
+ * gets its own token and can never match a category. These functions take primitives so the
+ * matching rules are testable without Android types.
  */
 object CaddyCardIdentity {
 
     const val CATEGORY_PREFIX = "category:"
+    const val ID_PREFIX = "id:"
 
     /**
      * Identity of a category card. The title is trimmed so whitespace cannot split a card.
@@ -47,20 +48,29 @@ object CaddyCardIdentity {
      *
      * The utility cards are checked first: the "Add category" card carries a title too, so testing
      * the title first would file it as an ordinary category named "Add category".
+     *
+     * [id] is the category's stable id and wins over [title] when present. Titles are translated,
+     * so a title-keyed identity would let a language change reshuffle which card DiffUtil keeps.
      */
-    fun of(isSearchActions: Boolean, isAddCategory: Boolean, title: CharSequence?): String = when {
+    @JvmOverloads
+    fun of(
+        isSearchActions: Boolean,
+        isAddCategory: Boolean,
+        title: CharSequence?,
+        id: String? = null,
+    ): String = when {
         isSearchActions -> "search-actions"
         isAddCategory -> "add-category"
+        !id.isNullOrBlank() -> ID_PREFIX + id
         else -> category(title)
     }
 
     /**
      * Returns the existing title that [candidate] collides with, or null when it is free.
      *
-     * Category cards are identified by title alone, so two categories sharing a title get the
-     * same `DiffUtil` identity and can trade contents on refresh — the same failure mode PR #82
-     * fixed for reordering. The editor therefore refuses to save a duplicate. Comparison uses the
-     * same normalisation as [category] so a difference in surrounding whitespace cannot slip a
+     * Two cards showing the same name are indistinguishable to the user even though their ids
+     * keep them apart for `DiffUtil`, so the editor refuses to save a duplicate. Comparison uses
+     * the same normalisation as [category] so a difference in surrounding whitespace cannot slip a
      * duplicate past the check. Previously saved duplicates are tolerated for backwards
      * compatibility: an idle category keeps its card, it only blocks creating another.
      *

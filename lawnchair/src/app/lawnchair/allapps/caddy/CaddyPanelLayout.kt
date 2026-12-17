@@ -34,6 +34,9 @@ object CaddyPanelLayout {
     /** Smallest height, in dp, a panel may take. */
     const val MIN_HEIGHT_DP = 300
 
+    /** Margin, in dp, kept above and below a full-height panel. */
+    const val VERTICAL_MARGIN_DP = 12
+
     /** Vertical space, in dp, kept free above and below the panel. */
     const val VERTICAL_RESERVE_DP = 176
 
@@ -45,6 +48,16 @@ object CaddyPanelLayout {
 
     /** Height, in dp, of the trailing label under the last row. */
     const val LABEL_RESERVE_DP = 34
+
+    /**
+     * Height of the full-screen category view for a host of [hostHeightPx].
+     *
+     * The category view fills the screen rather than growing with its apps: an app grid that
+     * changes height as the user scrolls reads as a dialog, not as a place in the launcher.
+     */
+    @JvmStatic
+    fun fullHeightPx(hostHeightPx: Int, density: Float): Int = (hostHeightPx - dp(VERTICAL_MARGIN_DP * 2, density))
+        .coerceAtLeast(dp(MIN_HEIGHT_DP, density))
 
     /**
      * Width of the panel for a host of [hostWidthPx].
