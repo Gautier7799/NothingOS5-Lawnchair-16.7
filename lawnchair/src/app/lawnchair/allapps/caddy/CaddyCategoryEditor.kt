@@ -348,6 +348,7 @@ object CaddyCategoryEditor {
             ),
             ViewGroup.LayoutParams.WRAP_CONTENT,
         )
+        CaddyMotion.grow(card)
         nameInput.requestFocus()
     }
 

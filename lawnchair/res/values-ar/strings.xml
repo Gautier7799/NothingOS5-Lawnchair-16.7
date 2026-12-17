@@ -47,6 +47,7 @@
     <string name="caddy_panel_app_count">%1$d تطبيق</string>
     <string name="caddy_panel_edit">تعديل</string>
     <string name="caddy_panel_close">إغلاق</string>
+    <string name="search_no_app_found">لا يوجد تطبيق يتعامل مع هذا الإجراء</string>
     <string name="caddy_editor_move_up">نقل لأعلى</string>
     <string name="caddy_editor_move_down">نقل لأسفل</string>
     <string name="app_category_system">تطبيقات النظام</string>

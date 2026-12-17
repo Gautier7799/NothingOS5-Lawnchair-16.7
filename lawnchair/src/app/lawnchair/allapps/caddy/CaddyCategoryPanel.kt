@@ -176,6 +176,7 @@ class CaddyCategoryPanel @JvmOverloads constructor(
                 ),
             )
             rowApps.forEach { app -> row.addView(appCell(app), cellParams(cellWidth)) }
+            CaddyMotion.reveal(row, grid.childCount)
             // Keep the last row's cells the same width as every other row's.
             repeat(COLUMN_COUNT - rowApps.size) { row.addView(SpacerView(context), cellParams(cellWidth)) }
         }

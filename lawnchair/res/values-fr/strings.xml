@@ -47,6 +47,7 @@
     <string name="caddy_panel_app_count">%1$d applications</string>
     <string name="caddy_panel_edit">Modifier</string>
     <string name="caddy_panel_close">Fermer</string>
+    <string name="search_no_app_found">Aucune application ne peut effectuer cette action</string>
     <string name="caddy_editor_move_up">Monter</string>
     <string name="caddy_editor_move_down">Descendre</string>
     <string name="app_category_system">Applications système</string>
