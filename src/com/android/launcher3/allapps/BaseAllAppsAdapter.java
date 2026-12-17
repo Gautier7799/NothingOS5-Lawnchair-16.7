@@ -714,7 +714,33 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
         if (!(mActivityContext instanceof Launcher launcher)) {
             return;
         }
-        app.lawnchair.allapps.caddy.CaddyCategoryPanel.show(launcher, item.caddyTitle, apps);
+        // A user category can be edited from the view it opens, so the panel needs the same
+        // editor the card's long press opens.
+        String categoryId = item.caddyCategoryId;
+        Runnable edit = null;
+        if (categoryId != null && categoryId.startsWith("custom:")) {
+            edit = () -> {
+                app.lawnchair.allapps.categories.CategoryRecord record =
+                        app.lawnchair.allapps.categories.CategoryRepositoryProvider.INSTANCE
+                                .get(mActivityContext).categories()
+                                .stream()
+                                .filter(stored -> categoryId.equals(stored.getId()))
+                                .findFirst()
+                                .orElse(null);
+                if (record == null) return;
+                app.lawnchair.allapps.caddy.CaddyCategoryEditor.show(
+                        mActivityContext,
+                        caddyAllApps(),
+                        record,
+                        caddyOnScreenCategoryTitles(),
+                        () -> {
+                            mApps.onAppsUpdated();
+                            return kotlin.Unit.INSTANCE;
+                        });
+            };
+        }
+        app.lawnchair.allapps.caddy.CaddyCategoryPanel.show(
+                launcher, item.caddyTitle, apps, edit);
     }
 
     /**
@@ -722,17 +748,7 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
      * Category membership is stored by component name so it survives app-list reloads.
      */
     private void showCaddyCategoryEditor(AdapterItem item) {
-        java.util.LinkedHashMap<String, AppInfo> available = new java.util.LinkedHashMap<>();
-        java.util.ArrayList<AppInfo> apps = new java.util.ArrayList<>();
-        for (AdapterItem adapterItem : mApps.getAdapterItems()) {
-            if (adapterItem.caddyApps == null) continue;
-            for (AppInfo app : adapterItem.caddyApps) {
-                if (app == null || app.componentName == null) continue;
-                String key = new com.android.launcher3.util.ComponentKey(app.componentName, app.user)
-                        .toString();
-                if (available.put(key, app) == null) apps.add(app);
-            }
-        }
+        java.util.ArrayList<AppInfo> apps = caddyAllApps();
         if (apps.isEmpty()) return;
 
         app.lawnchair.allapps.caddy.CaddyCategoryEditor.show(
@@ -744,6 +760,22 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                     mApps.onAppsUpdated();
                     return kotlin.Unit.INSTANCE;
                 });
+    }
+
+    /** Every app the drawer currently shows, each once, in drawer order. */
+    private java.util.ArrayList<AppInfo> caddyAllApps() {
+        java.util.LinkedHashMap<String, AppInfo> available = new java.util.LinkedHashMap<>();
+        java.util.ArrayList<AppInfo> apps = new java.util.ArrayList<>();
+        for (AdapterItem adapterItem : mApps.getAdapterItems()) {
+            if (adapterItem.caddyApps == null) continue;
+            for (AppInfo app : adapterItem.caddyApps) {
+                if (app == null || app.componentName == null) continue;
+                String key = new com.android.launcher3.util.ComponentKey(app.componentName, app.user)
+                        .toString();
+                if (available.put(key, app) == null) apps.add(app);
+            }
+        }
+        return apps;
     }
 
     /**

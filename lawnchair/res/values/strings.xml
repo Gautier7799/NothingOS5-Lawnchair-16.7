@@ -1132,9 +1132,15 @@
     <string name="caddy_editor_deleted">Category deleted</string>
     <string name="caddy_editor_error_update">Could not update category</string>
     <string name="caddy_editor_error_delete">Could not delete category</string>
+    <string name="caddy_panel_app_count">%1$d apps</string>
+    <string name="caddy_panel_edit">Edit</string>
+    <string name="caddy_panel_close">Close</string>
+    <string name="caddy_editor_move_up">Move up</string>
+    <string name="caddy_editor_move_down">Move down</string>
     <string name="app_category_system">System Apps</string>
     <string name="app_category_google">Google Apps</string>
     <string name="app_category_other">Other</string>
+    <string name="app_category_recent">Recently added</string>
     <string name="app_category_art_and_design">Art and Design</string>
     <string name="app_category_auto_and_vehicles">Auto and Vehicles</string>
     <string name="app_category_beauty">Beauty</string>

@@ -44,9 +44,15 @@
     <string name="caddy_editor_deleted">Catégorie supprimée</string>
     <string name="caddy_editor_error_update">Impossible de mettre à jour la catégorie</string>
     <string name="caddy_editor_error_delete">Impossible de supprimer la catégorie</string>
+    <string name="caddy_panel_app_count">%1$d applications</string>
+    <string name="caddy_panel_edit">Modifier</string>
+    <string name="caddy_panel_close">Fermer</string>
+    <string name="caddy_editor_move_up">Monter</string>
+    <string name="caddy_editor_move_down">Descendre</string>
     <string name="app_category_system">Applications système</string>
     <string name="app_category_google">Applications Google</string>
     <string name="app_category_other">Autres</string>
+    <string name="app_category_recent">Ajoutées récemment</string>
     <string name="app_category_art_and_design">Art et design</string>
     <string name="app_category_auto_and_vehicles">Auto et véhicules</string>
     <string name="app_category_beauty">Beauté</string>

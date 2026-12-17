@@ -32,6 +32,9 @@ object AppCategories {
     const val SYSTEM = "builtin:system"
     const val GOOGLE = "builtin:google"
     const val OTHER = "builtin:other"
+
+    /** Generated card for apps installed in the last [RecentlyAdded.WINDOW_DAYS] days. */
+    const val RECENT = RecentlyAdded.ID
     const val FLOWERPOT_PREFIX = "flowerpot:"
     const val CUSTOM_PREFIX = "custom:"
 
@@ -51,6 +54,7 @@ object AppCategories {
         id == SYSTEM -> context.getString(R.string.app_category_system)
         id == GOOGLE -> context.getString(R.string.app_category_google)
         id == OTHER -> context.getString(R.string.app_category_other)
+        id == RECENT -> context.getString(R.string.app_category_recent)
         id.startsWith(FLOWERPOT_PREFIX) -> flowerpotTitle(context, id.removePrefix(FLOWERPOT_PREFIX))
         id.startsWith(CUSTOM_PREFIX) -> id.removePrefix(CUSTOM_PREFIX)
         else -> id
@@ -71,6 +75,7 @@ object AppCategories {
         id == SYSTEM -> "System Apps"
         id == GOOGLE -> "Google Apps"
         id == OTHER -> "Other"
+        id == RECENT -> "Recently added"
         id.startsWith(FLOWERPOT_PREFIX) -> prettify(id.removePrefix(FLOWERPOT_PREFIX))
         id.startsWith(CUSTOM_PREFIX) -> id.removePrefix(CUSTOM_PREFIX)
         else -> id

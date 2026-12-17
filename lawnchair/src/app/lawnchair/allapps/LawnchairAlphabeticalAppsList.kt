@@ -12,6 +12,7 @@ import androidx.lifecycle.lifecycleScope
 import app.lawnchair.allapps.caddy.CaddyCategoryEditor
 import app.lawnchair.allapps.categories.AppCategories
 import app.lawnchair.allapps.categories.CategoryRepositoryProvider
+import app.lawnchair.allapps.categories.RecentlyAdded
 import app.lawnchair.data.folder.FolderEntry
 import app.lawnchair.data.folder.model.FolderViewModel
 import app.lawnchair.flowerpot.Flowerpot
@@ -163,8 +164,19 @@ class LawnchairAlphabeticalAppsList<T>(
         }
 
         val remaining = apps.filterNot { it.toComponentKey().toString() in assigned }
+        val automatic = ArrayList<CaddyGroup>()
+
+        // Apps installed in the last two weeks get their own card, so a new app is visible
+        // without the user having to know which category the rules would put it in.
+        val recent = RecentlyAdded.select(recentInstalls(remaining), System.currentTimeMillis())
+        if (recent.size > 1) {
+            automatic += CaddyGroup(RecentlyAdded.ID, null, recent)
+        }
+        val recentKeys = recent.toHashSet()
+
         val grouped = linkedMapOf<String, MutableList<String>>()
-        categorizeAppsById(remaining, context).forEach { (id, categoryApps) ->
+        val rest = remaining.filterNot { it.toComponentKey().toString() in recentKeys }
+        categorizeAppsById(rest, context).forEach { (id, categoryApps) ->
             val keys = categoryApps.map { it.toComponentKey().toString() }
             // A single-app card is not worth a slot; keep it reachable through Other, the same
             // way the launcher collapses a folder that holds one app.
@@ -172,11 +184,35 @@ class LawnchairAlphabeticalAppsList<T>(
                 .addAll(keys)
         }
 
-        return CaddyPlan(
-            inputKey = inputKey,
-            custom = custom,
-            automatic = grouped.map { (id, keys) -> CaddyGroup(id, null, keys) },
-        )
+        automatic += grouped.map { (id, keys) -> CaddyGroup(id, null, keys) }
+        return CaddyPlan(inputKey = inputKey, custom = custom, automatic = automatic)
+    }
+
+    /**
+     * First-install time per package, cached because a plan is rebuilt whenever the app list
+     * changes but install times almost never do.
+     */
+    @Volatile
+    private var installTimes: Map<String, Long> = emptyMap()
+
+    @Suppress("DEPRECATION")
+    private fun recentInstalls(apps: List<AppInfo>): List<Pair<String, Long>> {
+        val packageManager = context.launcher.packageManager
+        val missing = apps.mapNotNull { it.targetPackage }.distinct().filterNot { it in installTimes }
+        if (missing.isNotEmpty()) {
+            val fresh = HashMap(installTimes)
+            missing.forEach { packageName ->
+                runCatching { packageManager.getPackageInfo(packageName, 0).firstInstallTime }
+                    .getOrNull()
+                    ?.let { fresh[packageName] = it }
+            }
+            installTimes = fresh
+        }
+        val times = installTimes
+        return apps.mapNotNull { app ->
+            val packageName = app.targetPackage ?: return@mapNotNull null
+            times[packageName]?.let { app.toComponentKey().toString() to it }
+        }
     }
 
     private fun caddyPlanKey(apps: List<AppInfo>): Int {

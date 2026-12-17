@@ -210,6 +210,13 @@ object CaddyCategoryEditor {
             },
         )
 
+        fun action(labelRes: Int, onClick: () -> Unit): TextView = text(context, labelRes, 15f, palette.accent).apply {
+            setPadding(dp(context, 14f), dp(context, 12f), dp(context, 14f), dp(context, 12f))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onClick() }
+        }
+
         val actions = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
@@ -229,22 +236,38 @@ object CaddyCategoryEditor {
             ).apply { marginEnd = dp(context, 6f) },
         )
         if (category != null) {
-            val delete = text(context, R.string.caddy_editor_delete, 15f, palette.accent).apply {
-                setPadding(dp(context, 18f), dp(context, 12f), dp(context, 18f), dp(context, 12f))
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    if (!repository.remove(category.id)) {
-                        toast(context, R.string.caddy_editor_error_delete)
-                        return@setOnClickListener
-                    }
-                    dialog.dismiss()
-                    toast(context, R.string.caddy_editor_deleted)
-                    onChanged()
-                }
-            }
             actions.addView(
-                delete,
+                action(R.string.caddy_editor_move_up) {
+                    repository.move(category.id, -1)
+                    onChanged()
+                    dialog.dismiss()
+                },
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { marginEnd = dp(context, 6f) },
+            )
+            actions.addView(
+                action(R.string.caddy_editor_move_down) {
+                    repository.move(category.id, 1)
+                    onChanged()
+                    dialog.dismiss()
+                },
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { marginEnd = dp(context, 6f) },
+            )
+            actions.addView(
+                action(R.string.caddy_editor_delete) {
+                    if (repository.remove(category.id)) {
+                        dialog.dismiss()
+                        toast(context, R.string.caddy_editor_deleted)
+                        onChanged()
+                    } else {
+                        toast(context, R.string.caddy_editor_error_delete)
+                    }
+                },
                 LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT,

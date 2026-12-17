@@ -44,9 +44,15 @@
     <string name="caddy_editor_deleted">تم حذف التصنيف</string>
     <string name="caddy_editor_error_update">تعذّر تحديث التصنيف</string>
     <string name="caddy_editor_error_delete">تعذّر حذف التصنيف</string>
+    <string name="caddy_panel_app_count">%1$d تطبيق</string>
+    <string name="caddy_panel_edit">تعديل</string>
+    <string name="caddy_panel_close">إغلاق</string>
+    <string name="caddy_editor_move_up">نقل لأعلى</string>
+    <string name="caddy_editor_move_down">نقل لأسفل</string>
     <string name="app_category_system">تطبيقات النظام</string>
     <string name="app_category_google">تطبيقات Google</string>
     <string name="app_category_other">أخرى</string>
+    <string name="app_category_recent">أُضيفت حديثًا</string>
     <string name="app_category_art_and_design">الفن والتصميم</string>
     <string name="app_category_auto_and_vehicles">السيارات والمركبات</string>
     <string name="app_category_beauty">الجمال</string>

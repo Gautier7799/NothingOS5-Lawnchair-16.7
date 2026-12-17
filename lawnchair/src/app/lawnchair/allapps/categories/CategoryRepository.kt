@@ -87,6 +87,24 @@ class CategoryRepository(
         remaining to true
     } ?: false
 
+    /**
+     * Moves a category [delta] places within the stored order.
+     *
+     * Order is renumbered from zero on every move, so a document that accumulated gaps (a
+     * removed category leaves one) still swaps with its true neighbour.
+     */
+    fun move(id: String, delta: Int): Boolean = mutate { records ->
+        val ordered = records.sortedBy { it.order }
+        val index = ordered.indexOfFirst { it.id == id }
+        if (index < 0 || delta == 0) return@mutate null
+        val target = (index + delta).coerceIn(0, ordered.lastIndex)
+        if (target == index) return@mutate null
+        val reordered = ordered.toMutableList().apply {
+            add(target, removeAt(index))
+        }
+        reordered.mapIndexed { position, record -> record.copy(order = position) } to true
+    } ?: false
+
     /** Replaces the whole document, for a restore from a backup. */
     fun replaceAll(records: List<CategoryRecord>): Boolean = mutate {
         records.mapIndexed { index, record -> record.copy(order = index) } to true

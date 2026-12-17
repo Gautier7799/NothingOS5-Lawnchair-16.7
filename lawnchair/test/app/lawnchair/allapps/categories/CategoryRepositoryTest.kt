@@ -117,6 +117,25 @@ class CategoryRepositoryTest {
     }
 
     @Test
+    fun moveSwapsWithItsNeighbourAndRenumbers() {
+        val repository = repository(FakeStorage())
+        val a = repository.add("A", listOf("a#0"))!!
+        val b = repository.add("B", listOf("b#0"))!!
+        val c = repository.add("C", listOf("c#0"))!!
+
+        assertThat(repository.move(c.id, -1)).isTrue()
+        assertThat(repository.categories().map { it.title }).containsExactly("A", "C", "B").inOrder()
+        assertThat(repository.categories().map { it.order }).containsExactly(0, 1, 2).inOrder()
+
+        assertThat(repository.move(b.id, -1)).isTrue()
+        assertThat(repository.categories().map { it.title }).containsExactly("A", "B", "C").inOrder()
+
+        assertThat(repository.move(a.id, -1)).isFalse()
+        assertThat(repository.move(c.id, 1)).isFalse()
+        assertThat(repository.move("custom:missing", 1)).isFalse()
+    }
+
+    @Test
     fun duplicateCheckSeesStoredAndOnScreenTitles() {
         val repository = repository(FakeStorage())
         repository.add("Media", listOf("a#0"))

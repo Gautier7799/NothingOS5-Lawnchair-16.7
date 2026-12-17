@@ -129,29 +129,18 @@ class CaddyCategoryPanel @JvmOverloads constructor(
     private fun glassBottom() = Color.rgb(25, 33, 35)
 
     /** Fills the panel with [apps] under [title] and sizes it to the host. */
-    fun bind(title: CharSequence?, apps: List<AppInfo>) {
+    fun bind(title: CharSequence?, apps: List<AppInfo>, onEdit: (() -> Unit)? = null) {
         panel.removeAllViews()
 
         val density = resources.displayMetrics.density
         val panelWidth = CaddyPanelLayout.widthPx(resources.displayMetrics.widthPixels, density)
         (panel.layoutParams as? FrameLayout.LayoutParams)?.let {
             it.width = panelWidth
-            it.height = CaddyPanelLayout.heightPx(
-                apps.size,
-                COLUMN_COUNT,
-                resources.displayMetrics.heightPixels,
-                density,
-            )
+            it.height = CaddyPanelLayout.fullHeightPx(resources.displayMetrics.heightPixels, density)
         }
 
-        val heading = TextView(context)
-        heading.text = title
-        heading.setTextColor(Color.WHITE)
-        heading.setTextSize(20f)
-        heading.typeface = Typeface.DEFAULT_BOLD
-        heading.setPadding(0, 0, 0, dp(14f))
         panel.addView(
-            heading,
+            header(title, apps.size, onEdit),
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -193,6 +182,58 @@ class CaddyCategoryPanel @JvmOverloads constructor(
 
         appCount = apps.size
         requestLayout()
+    }
+
+    /**
+     * Title, app count and the two actions, laid out start-to-end so Arabic and French read
+     * the same way the rest of the launcher does.
+     */
+    private fun header(title: CharSequence?, appCount: Int, onEdit: (() -> Unit)?): View {
+        val row = LinearLayout(context)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        row.setPadding(0, 0, 0, dp(12f))
+
+        val heading = TextView(context)
+        heading.text = title
+        heading.setTextColor(Color.WHITE)
+        heading.setTextSize(20f)
+        heading.typeface = Typeface.DEFAULT_BOLD
+        heading.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+        heading.maxLines = 1
+        heading.ellipsize = TextUtils.TruncateAt.END
+        row.addView(
+            heading,
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+        )
+
+        val count = TextView(context)
+        count.text = context.getString(R.string.caddy_panel_app_count, appCount)
+        count.setTextColor(Color.argb(190, 255, 255, 255))
+        count.setTextSize(13f)
+        row.addView(
+            count,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { marginEnd = dp(10f) },
+        )
+
+        if (onEdit != null) {
+            row.addView(action(R.string.caddy_panel_edit) { onEdit() })
+        }
+        row.addView(action(R.string.caddy_panel_close) { close(true) })
+        return row
+    }
+
+    private fun action(labelRes: Int, onClick: () -> Unit): TextView = TextView(context).apply {
+        setText(labelRes)
+        setTextColor(Color.WHITE)
+        setTextSize(14f)
+        setPadding(dp(12f), dp(8f), dp(12f), dp(8f))
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { onClick() }
     }
 
     /** One app, built exactly as the dialog built it. */
@@ -316,9 +357,7 @@ class CaddyCategoryPanel @JvmOverloads constructor(
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val density = resources.displayMetrics.density
         val panelWidth = CaddyPanelLayout.widthPx(MeasureSpec.getSize(widthMeasureSpec), density)
-        val panelHeight = CaddyPanelLayout.heightPx(
-            appCount,
-            COLUMN_COUNT,
+        val panelHeight = CaddyPanelLayout.fullHeightPx(
             MeasureSpec.getSize(heightMeasureSpec),
             density,
         )
@@ -405,7 +444,12 @@ class CaddyCategoryPanel @JvmOverloads constructor(
          * drag an app out of the panel onto the workspace.
          */
         @JvmStatic
-        fun show(launcher: Launcher, title: CharSequence?, apps: List<AppInfo>) {
+        fun show(
+            launcher: Launcher,
+            title: CharSequence?,
+            apps: List<AppInfo>,
+            onEdit: (() -> Unit)? = null,
+        ) {
             if (apps.isEmpty()) return
 
             val existing = AbstractFloatingView.getOpenView<CaddyCategoryPanel>(
@@ -413,13 +457,13 @@ class CaddyCategoryPanel @JvmOverloads constructor(
                 AbstractFloatingView.TYPE_CADDY_PANEL,
             )
             if (existing != null) {
-                existing.bind(title, apps)
+                existing.bind(title, apps, onEdit)
                 return
             }
 
             val dragLayer: BaseDragLayer<Launcher> = launcher.dragLayer
             val view = CaddyCategoryPanel(launcher)
-            view.bind(title, apps)
+            view.bind(title, apps, onEdit)
             view.markOpen()
             view.alpha = 0f
             view.panel.scaleX = 0.965f
