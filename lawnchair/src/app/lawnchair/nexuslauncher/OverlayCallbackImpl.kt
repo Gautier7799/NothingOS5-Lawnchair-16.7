@@ -2,8 +2,11 @@ package app.lawnchair.nexuslauncher
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.os.Binder
 import android.os.Bundle
+import android.util.Log
 import app.lawnchair.FeedBridge
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.preferences2.PreferenceManager2
@@ -13,6 +16,7 @@ import com.android.launcher3.LauncherPrefs
 import com.android.systemui.plugins.shared.LauncherOverlayManager
 import com.android.systemui.plugins.shared.LauncherOverlayManager.LauncherOverlay
 import com.android.systemui.plugins.shared.LauncherOverlayManager.LauncherOverlayCallbacks
+import com.google.android.libraries.launcherclient.ILaunchIntentRelayCallback
 import com.google.android.libraries.launcherclient.ISerializableScrollCallback
 import com.google.android.libraries.launcherclient.LauncherClient
 import com.google.android.libraries.launcherclient.LauncherClientCallbacks
@@ -29,7 +33,8 @@ class OverlayCallbackImpl(private val mLauncher: LawnchairLauncher) :
     LauncherOverlay,
     LauncherClientCallbacks,
     LauncherOverlayManager,
-    ISerializableScrollCallback {
+    ISerializableScrollCallback,
+    ILaunchIntentRelayCallback {
     private val mClient: LauncherClient
     private var mFlagsChanged = false
     private var mLauncherOverlayCallbacks: LauncherOverlayCallbacks? = null
@@ -40,7 +45,12 @@ class OverlayCallbackImpl(private val mLauncher: LawnchairLauncher) :
         val prefs = PreferenceManager2.getInstance(mLauncher)
         // A feed page without a provider is an empty swipeable screen, so the flag follows the
         // bridge rather than the switch alone.
-        val enableFeed = prefs.enableFeed.firstCached() && hasFeedProvider()
+        val bridge = FeedBridge.getInstance(mLauncher).resolveBridge()
+        val enableFeed = prefs.enableFeed.firstCached() && bridge != null
+        Log.i(
+            TAG,
+            "Feed bridge ${bridge?.packageName ?: "none"}, page ${if (enableFeed) "on" else "off"}",
+        )
         mClient = LauncherClient(
             mLauncher,
             this,
@@ -144,6 +154,32 @@ class OverlayCallbackImpl(private val mLauncher: LawnchairLauncher) :
         mLauncherOverlayCallbacks = callbacks
     }
 
+    override fun onLaunchIntentRelay(intent: Intent): Boolean {
+        if (!isRelayableLink(intent)) return false
+        if (intent.component?.packageName == mLauncher.packageName || intent.`package` == mLauncher.packageName) {
+            Log.w(TAG, "Rejected launch relay targeting the launcher itself")
+            return false
+        }
+        val providerPackage = FeedBridge.getInstance(mLauncher).resolveBridge()?.packageName ?: return false
+        val providerUid = runCatching { mLauncher.packageManager.getPackageUid(providerPackage, 0) }
+            .getOrNull() ?: return false
+        if (Binder.getCallingUid() != providerUid) {
+            Log.w(TAG, "Rejected launch relay from uid ${Binder.getCallingUid()}, expected $providerUid")
+            return false
+        }
+        return runCatching {
+            intent.selector = null
+            intent.removeFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or
+                    Intent.FLAG_GRANT_PREFIX_URI_PERMISSION,
+            )
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            mLauncher.startActivity(intent)
+        }.isSuccess
+    }
+
     override fun setPersistentFlags(flags: Int) {
         val newFlags = flags and (8 or 16)
         if (newFlags != mFlags) {
@@ -154,6 +190,13 @@ class OverlayCallbackImpl(private val mLauncher: LawnchairLauncher) :
     }
 
     companion object {
+        private const val TAG = "OverlayCallbackImpl"
+
+        private fun isRelayableLink(intent: Intent): Boolean {
+            val scheme = intent.data?.scheme?.lowercase() ?: return false
+            return intent.action == Intent.ACTION_VIEW && (scheme == "http" || scheme == "https")
+        }
+
         private const val PREF_PERSIST_FLAGS = "pref_persistent_flags"
 
         fun minusOneAvailable(context: Context): Boolean {
