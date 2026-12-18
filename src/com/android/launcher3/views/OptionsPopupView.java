@@ -213,16 +213,8 @@ public class OptionsPopupView<T extends Context & ActivityContext> extends Arrow
             OptionsPopupView::enterAllApps,
             OptionsPopupView::startWallpaperPicker,
             OptionsPopupView::onWidgetsClicked,
-            OptionsPopupView::startSettings,
-            OptionsPopupView::openAppLibrary
+            OptionsPopupView::startSettings
         );
-    }
-
-    /** Opens the full-screen Caddy App Library. */
-    public static boolean openAppLibrary(View view) {
-        Launcher launcher = Launcher.getLauncher(view.getContext());
-        app.lawnchair.allapps.caddy.CaddyAppLibraryPage.show(launcher);
-        return true;
     }
 
     /**
