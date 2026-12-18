@@ -876,18 +876,28 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 CheckBox checkBox = new CheckBox(mActivityContext);
                 checkBox.setTag(key);
                 checkBox.setButtonTintList(android.content.res.ColorStateList.valueOf(
-                        selectedKeys.contains(key) ? caddyAccent : app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurfaceVariant(mActivityContext)));
+                        selectedKeys.contains(key)
+                                ? caddyAccent
+                                : app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE
+                                        .onSurfaceVariant(mActivityContext)));
                 checkBox.setChecked(selectedKeys.contains(key));
                 checkBox.setOnCheckedChangeListener((button, checked) -> {
                     if (checked) selectedKeys.add(key);
                     else selectedKeys.remove(key);
                     updateCount.run();
                     rowBackground.setColor(checked
-                            ? android.graphics.Color.argb(34, android.graphics.Color.red(caddyAccent),
-                                    android.graphics.Color.green(caddyAccent), android.graphics.Color.blue(caddyAccent))
-                            : app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.surfaceContainer(mActivityContext));
+                            ? android.graphics.Color.argb(
+                                    34,
+                                    android.graphics.Color.red(caddyAccent),
+                                    android.graphics.Color.green(caddyAccent),
+                                    android.graphics.Color.blue(caddyAccent))
+                            : app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE
+                                    .surfaceContainer(mActivityContext));
                     checkBox.setButtonTintList(android.content.res.ColorStateList.valueOf(
-                            checked ? caddyAccent : app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurfaceVariant(mActivityContext)));
+                            checked
+                                    ? caddyAccent
+                                    : app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE
+                                            .onSurfaceVariant(mActivityContext)));
                 });
                 row.addView(checkBox, new LinearLayout.LayoutParams(
                         dp(44), dp(48)));
@@ -902,7 +912,9 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
             if (visible == 0) {
                 TextView empty = new TextView(mActivityContext);
                 empty.setText("No matching apps");
-                empty.setTextColor(app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurfaceVariant(mActivityContext));
+                empty.setTextColor(
+                        app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurfaceVariant(
+                                mActivityContext));
                 empty.setGravity(Gravity.CENTER);
                 empty.setPadding(0, dp(24), 0, dp(24));
                 choices.addView(empty);
