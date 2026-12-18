@@ -820,9 +820,9 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                     .toLowerCase(java.util.Locale.ROOT);
             int visible = 0;
             for (String key : componentKeys) {
-                AppInfo app = available.get(key);
-                if (app == null) continue;
-                String label = app.title == null ? "" : app.title.toString();
+                AppInfo appInfo = available.get(key);
+                if (appInfo == null) continue;
+                String label = appInfo.title == null ? "" : appInfo.title.toString();
                 if (!query.isEmpty()
                         && !label.toLowerCase(java.util.Locale.ROOT).contains(query)) {
                     continue;
@@ -852,7 +852,7 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 row.setBackground(rowBackground);
 
                 ImageView icon = new ImageView(mActivityContext);
-                icon.setImageDrawable(app.bitmap.newIcon(mActivityContext));
+                icon.setImageDrawable(appInfo.bitmap.newIcon(mActivityContext));
                 icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
                 icon.setCropToPadding(false);
                 icon.setAdjustViewBounds(true);
