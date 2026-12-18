@@ -18,7 +18,8 @@ import kotlin.math.absoluteValue
  */
 class RightEdgeAppLibraryTouchController(
     private val launcher: LawnchairLauncher,
-) : TouchController, BothAxesSwipeDetector.Listener {
+) : TouchController,
+    BothAxesSwipeDetector.Listener {
 
     private val detector = BothAxesSwipeDetector(launcher, this)
     private val edgeWidth = (28f * launcher.resources.displayMetrics.density).toInt()
