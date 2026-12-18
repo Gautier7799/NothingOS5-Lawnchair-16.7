@@ -74,10 +74,32 @@ class CaddyAppLibraryPage @JvmOverloads constructor(
         isFocusable = true
         clipChildren = false
         clipToPadding = false
-        setBackgroundColor(CaddyMaterialYou.backdropTint(context, BACKDROP_TINT_ALPHA))
+        // A subtle wallpaper-derived tint keeps the glass surface dynamic without washing out
+        // the wallpaper or the category cards.
+        val pageSurface = CaddyMaterialYou.surface(context)
+        val pageAccent = CaddyMaterialYou.accent(context)
+        setBackground(
+            GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    blend(pageSurface, pageAccent, 0.10f),
+                    CaddyMaterialYou.backdropTint(context, BACKDROP_TINT_ALPHA),
+                    blend(pageSurface, pageAccent, 0.06f),
+                ),
+            ),
+        )
 
         content.orientation = VERTICAL
-        content.setPadding(dp(16f), dp(12f), dp(16f), dp(12f))
+        content.setPadding(dp(18f), dp(10f), dp(18f), 0)
+        content.clipChildren = false
+        content.clipToPadding = false
+        setOnApplyWindowInsetsListener { _, insets ->
+            val topInset = insets.systemWindowInsetTop
+            val bottomInset = insets.systemWindowInsetBottom
+            content.setPadding(dp(18f), topInset + dp(8f), dp(18f), bottomInset + dp(10f))
+            insets
+        }
+        fitsSystemWindows = true
         content.isClickable = true
         addView(
             content,
@@ -95,7 +117,9 @@ class CaddyAppLibraryPage @JvmOverloads constructor(
         categoryGrid.useDefaultMargins = false
         categoryGrid.clipChildren = false
         categoryGrid.clipToPadding = false
-        categoryGrid.setPadding(0, dp(8f), 0, dp(24f))
+        categoryGrid.setPadding(0, dp(8f), 0, dp(12f))
+        categoryGrid.clipChildren = false
+        categoryGrid.clipToPadding = false
         scroll.addView(
             categoryGrid,
             ViewGroup.LayoutParams(
@@ -115,7 +139,7 @@ class CaddyAppLibraryPage @JvmOverloads constructor(
 
     private fun buildHeader() {
         header.orientation = LinearLayout.VERTICAL
-        header.setPadding(dp(4f), dp(8f), dp(4f), dp(12f))
+        header.setPadding(dp(4f), dp(10f), dp(4f), dp(14f))
 
         val titleRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -124,7 +148,8 @@ class CaddyAppLibraryPage @JvmOverloads constructor(
         val title = TextView(context).apply {
             text = context.getString(R.string.caddy_app_library_title)
             setTextColor(CaddyMaterialYou.onSurface(context))
-            textSize = 29f
+            textSize = 31f
+            letterSpacing = -0.025f
             typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
         }
         titleRow.addView(
@@ -143,16 +168,29 @@ class CaddyAppLibraryPage @JvmOverloads constructor(
         titleRow.addView(close, LinearLayout.LayoutParams(dp(44f), dp(44f)))
         header.addView(titleRow)
 
+        val subtitle = TextView(context).apply {
+            text = "Your apps, beautifully organized"
+            setTextColor(CaddyMaterialYou.onSurfaceVariant(context))
+            textSize = 13f
+            setPadding(0, dp(1f), 0, 0)
+        }
+        header.addView(subtitle)
+
         val searchSurface = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14f), 0, dp(14f), 0)
             background = roundedSurface(
-                fill = CaddyMaterialYou.surfaceContainer(context),
+                fill = blend(
+                    CaddyMaterialYou.surfaceContainer(context),
+                    CaddyMaterialYou.accent(context),
+                    0.07f,
+                ),
                 stroke = CaddyMaterialYou.outlineVariant(context),
-                radius = 22f,
+                radius = 25f,
             )
-            minimumHeight = dp(52f)
+            elevation = dp(2f).toFloat()
+            minimumHeight = dp(54f)
         }
         val searchIcon = ImageView(context).apply {
             setImageResource(android.R.drawable.ic_menu_search)
@@ -331,6 +369,14 @@ class CaddyAppLibraryPage @JvmOverloads constructor(
         }
     }
 
+    private fun blend(base: Int, tint: Int, amount: Float): Int {
+        val inverse = 1f - amount.coerceIn(0f, 1f)
+        val red = (Color.red(base) * inverse + Color.red(tint) * (1f - inverse)).toInt()
+        val green = (Color.green(base) * inverse + Color.green(tint) * (1f - inverse)).toInt()
+        val blue = (Color.blue(base) * inverse + Color.blue(tint) * (1f - inverse)).toInt()
+        return Color.rgb(red, green, blue)
+    }
+
     private fun roundedSurface(fill: Int, stroke: Int, radius: Float) = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         cornerRadius = dp(radius).toFloat()
@@ -397,6 +443,7 @@ class CaddyAppLibraryPage @JvmOverloads constructor(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                 ),
             )
+            page.requestApplyInsets()
             page.animate().alpha(1f).setDuration(OPEN_DURATION_MS).start()
         }
     }
