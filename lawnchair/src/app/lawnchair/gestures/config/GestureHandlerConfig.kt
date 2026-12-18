@@ -11,7 +11,6 @@ import app.lawnchair.gestures.handlers.GestureHandler
 import app.lawnchair.gestures.handlers.NoOpGestureHandler
 import app.lawnchair.gestures.handlers.OpenAppDrawerGestureHandler
 import app.lawnchair.gestures.handlers.OpenAppGestureHandler
-import app.lawnchair.gestures.handlers.OpenAppLibraryGestureHandler
 import app.lawnchair.gestures.handlers.OpenAppSearchGestureHandler
 import app.lawnchair.gestures.handlers.OpenAppTarget
 import app.lawnchair.gestures.handlers.OpenAssistantHandler
@@ -104,14 +103,6 @@ sealed class GestureHandlerConfig {
         Simple(R.string.gesture_handler_open_app_drawer, ::OpenAppDrawerGestureHandler) {
         override val iconRes = R.drawable.ic_apps
 
-        override fun isExternallyInvokable() = true
-    }
-
-    @Serializable
-    @SerialName("openAppLibrary")
-    data object OpenAppLibrary :
-        Simple(R.string.gesture_handler_open_app_library, ::OpenAppLibraryGestureHandler) {
-        override val iconRes = R.drawable.ic_apps
         override fun isExternallyInvokable() = true
     }
 

@@ -730,19 +730,31 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
         content.setPadding(dp(20), dp(4), dp(20), dp(8));
 
         TextView heading = new TextView(mActivityContext);
-        heading.setText("Organize your apps");
+        heading.setText("Choose apps for your category");
         heading.setTextSize(14);
-        heading.setTextColor(0xFF777777);
+        heading.setTextColor(
+                app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurfaceVariant(
+                        mActivityContext));
         heading.setPadding(0, dp(4), 0, dp(10));
         content.addView(heading);
 
         EditText nameInput = new EditText(mActivityContext);
         nameInput.setSingleLine(true);
         nameInput.setHint("Category name");
+        nameInput.setTextColor(
+                app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurface(mActivityContext));
+        nameInput.setHintTextColor(
+                app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurfaceVariant(
+                        mActivityContext));
         nameInput.setTextSize(16);
         nameInput.setPadding(dp(14), 0, dp(14), 0);
         GradientDrawable fieldBackground = new GradientDrawable();
-        fieldBackground.setColor(0x12000000);
+        fieldBackground.setColor(
+                app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.surfaceContainer(
+                        mActivityContext));
+        fieldBackground.setStroke(dp(1),
+                app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.outlineVariant(
+                        mActivityContext));
         fieldBackground.setCornerRadius(dp(14));
         nameInput.setBackground(fieldBackground);
         content.addView(nameInput, new LinearLayout.LayoutParams(
@@ -751,13 +763,23 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
         EditText searchInput = new EditText(mActivityContext);
         searchInput.setSingleLine(true);
         searchInput.setHint("Search apps");
+        searchInput.setTextColor(
+                app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurface(mActivityContext));
+        searchInput.setHintTextColor(
+                app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurfaceVariant(
+                        mActivityContext));
         searchInput.setTextSize(15);
         searchInput.setPadding(dp(14), 0, dp(14), 0);
         searchInput.setCompoundDrawablesWithIntrinsicBounds(
                 android.R.drawable.ic_menu_search, 0, 0, 0);
         searchInput.setCompoundDrawablePadding(dp(10));
         GradientDrawable searchBackground = new GradientDrawable();
-        searchBackground.setColor(0x12000000);
+        searchBackground.setColor(
+                app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.surfaceContainer(
+                        mActivityContext));
+        searchBackground.setStroke(dp(1),
+                app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.outlineVariant(
+                        mActivityContext));
         searchBackground.setCornerRadius(dp(26));
         searchInput.setBackground(searchBackground);
         LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
@@ -768,7 +790,9 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
         TextView selectionCount = new TextView(mActivityContext);
         selectionCount.setText("0 selected");
         selectionCount.setTextSize(13);
-        selectionCount.setTextColor(0xFF777777);
+        selectionCount.setTextColor(
+                app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurfaceVariant(
+                        mActivityContext));
         selectionCount.setPadding(dp(2), dp(12), 0, dp(8));
         content.addView(selectionCount);
 
@@ -796,9 +820,9 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                     .toLowerCase(java.util.Locale.ROOT);
             int visible = 0;
             for (String key : componentKeys) {
-                AppInfo app = available.get(key);
-                if (app == null) continue;
-                String label = app.title == null ? "" : app.title.toString();
+                AppInfo appInfo = available.get(key);
+                if (appInfo == null) continue;
+                String label = appInfo.title == null ? "" : appInfo.title.toString();
                 if (!query.isEmpty()
                         && !label.toLowerCase(java.util.Locale.ROOT).contains(query)) {
                     continue;
@@ -812,14 +836,25 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 row.setClipChildren(false);
                 row.setClipToPadding(false);
                 GradientDrawable rowBackground = new GradientDrawable();
+                int caddyAccent =
+                        app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.accent(
+                                mActivityContext);
                 rowBackground.setColor(selectedKeys.contains(key)
-                        ? 0x1F607DCE : 0x0D000000);
+                        ? android.graphics.Color.argb(34, android.graphics.Color.red(caddyAccent),
+                                android.graphics.Color.green(caddyAccent),
+                                android.graphics.Color.blue(caddyAccent))
+                        : app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.surfaceContainer(
+                                mActivityContext));
+                rowBackground.setStroke(dp(1),
+                        app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.outlineVariant(
+                                mActivityContext));
                 rowBackground.setCornerRadius(dp(16));
                 row.setBackground(rowBackground);
 
                 ImageView icon = new ImageView(mActivityContext);
-                icon.setImageDrawable(app.bitmap.newIcon(mActivityContext));
+                icon.setImageDrawable(appInfo.bitmap.newIcon(mActivityContext));
                 icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                icon.setCropToPadding(false);
                 icon.setAdjustViewBounds(true);
                 icon.setPadding(dp(2), dp(2), dp(2), dp(2));
                 icon.setClipToOutline(false);
@@ -831,7 +866,9 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 TextView appName = new TextView(mActivityContext);
                 appName.setText(label);
                 appName.setTextSize(15);
-                appName.setTextColor(0xFF202124);
+                appName.setTextColor(
+                        app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurface(
+                                mActivityContext));
                 appName.setGravity(Gravity.CENTER_VERTICAL);
                 row.addView(appName, new LinearLayout.LayoutParams(
                         0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -839,15 +876,28 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 CheckBox checkBox = new CheckBox(mActivityContext);
                 checkBox.setTag(key);
                 checkBox.setButtonTintList(android.content.res.ColorStateList.valueOf(
-                        selectedKeys.contains(key) ? 0xFF5267B8 : 0xFF777777));
+                        selectedKeys.contains(key)
+                                ? caddyAccent
+                                : app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE
+                                        .onSurfaceVariant(mActivityContext)));
                 checkBox.setChecked(selectedKeys.contains(key));
                 checkBox.setOnCheckedChangeListener((button, checked) -> {
                     if (checked) selectedKeys.add(key);
                     else selectedKeys.remove(key);
                     updateCount.run();
-                    rowBackground.setColor(checked ? 0x1F607DCE : 0x0D000000);
+                    rowBackground.setColor(checked
+                            ? android.graphics.Color.argb(
+                                    34,
+                                    android.graphics.Color.red(caddyAccent),
+                                    android.graphics.Color.green(caddyAccent),
+                                    android.graphics.Color.blue(caddyAccent))
+                            : app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE
+                                    .surfaceContainer(mActivityContext));
                     checkBox.setButtonTintList(android.content.res.ColorStateList.valueOf(
-                            checked ? 0xFF5267B8 : 0xFF777777));
+                            checked
+                                    ? caddyAccent
+                                    : app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE
+                                            .onSurfaceVariant(mActivityContext)));
                 });
                 row.addView(checkBox, new LinearLayout.LayoutParams(
                         dp(44), dp(48)));
@@ -862,7 +912,9 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
             if (visible == 0) {
                 TextView empty = new TextView(mActivityContext);
                 empty.setText("No matching apps");
-                empty.setTextColor(0xFF777777);
+                empty.setTextColor(
+                        app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurfaceVariant(
+                                mActivityContext));
                 empty.setGravity(Gravity.CENTER);
                 empty.setPadding(0, dp(24), 0, dp(24));
                 choices.addView(empty);
@@ -879,10 +931,10 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
         renderChoices.run();
 
         AlertDialog dialog = new AlertDialog.Builder(mActivityContext)
-                .setTitle("Create Caddy category")
+                .setTitle("New category")
                 .setView(content)
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton("Create", null)
+                .setPositiveButton("Create category", null)
                 .create();
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
