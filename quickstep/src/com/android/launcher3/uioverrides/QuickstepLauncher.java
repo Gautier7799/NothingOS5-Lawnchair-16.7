@@ -470,10 +470,13 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     private void reapplyPredictionUi() {
         PredictionRowView<?> predictionRowView = getPredictionRowView();
         if (predictionRowView != null) {
-            predictionRowView.setPredictionUiUpdatePaused(false);
+            // Refresh the pending prediction data while the row is still paused. Unpausing
+            // first would briefly rebind the previous list, then immediately bind the new
+            // model result, making the suggestion icons appear to change randomly on return.
             if (mAllAppsPredictions != null) {
                 predictionRowView.setPredictedApps(mAllAppsPredictions.getContents());
             }
+            predictionRowView.setPredictionUiUpdatePaused(false);
         }
         if (mHotseatPredictionController != null && mHotseatPredictions != null) {
             applyHotseatPredictions(mHotseatPredictions);
