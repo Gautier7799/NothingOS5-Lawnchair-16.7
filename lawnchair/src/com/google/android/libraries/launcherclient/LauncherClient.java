@@ -9,6 +9,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Point;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Handler.Callback;
@@ -22,13 +23,17 @@ import android.view.WindowManager;
 import android.view.WindowManager.LayoutParams;
 
 import androidx.annotation.NonNull;
+import androidx.core.os.BundleCompat;
 
 import app.lawnchair.FeedBridge;
 import app.lawnchair.FeedBridge.BridgeInfo;
 import java.lang.ref.WeakReference;
 
 public class LauncherClient {
+    private static final long OFFICIAL_FALLBACK_DELAY_MS = 3000;
     private static int apiVersion = -1;
+
+    private boolean mOfficialFallbackDone;
 
     private ILauncherOverlay mOverlay;
     public final IScrollCallback mScrollCallback;
@@ -39,6 +44,10 @@ public class LauncherClient {
     public final BroadcastReceiver googleInstallListener = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
+            if (intent != null && intent.getData() != null) {
+                FeedBridge.refreshSignature(context, intent.getData().getSchemeSpecificPart());
+            }
+            loadApiVersion(context, false);
             reconnect();
         }
     };
@@ -61,6 +70,28 @@ public class LauncherClient {
         private boolean mWindowHidden = false;
         public WindowManager mWindowManager;
         int mWindowShift;
+
+        @Override
+        public boolean onTransact(int code, android.os.Parcel data, android.os.Parcel reply, int flags)
+                throws android.os.RemoteException {
+            if (code == FeedRelay.TRANSACTION_LAUNCH_INTENT_RELAY) {
+                data.enforceInterface(ILauncherOverlayCallback.DESCRIPTOR);
+                Bundle payload = data.readBundle(getClass().getClassLoader());
+                Intent intent = payload != null
+                        ? BundleCompat.getParcelable(payload, FeedRelay.KEY_INTENT, Intent.class)
+                        : null;
+                LauncherClient client = mClient;
+                boolean launched = intent != null && client != null
+                        && client.mScrollCallback instanceof ILaunchIntentRelayCallback
+                        && ((ILaunchIntentRelayCallback) client.mScrollCallback).onLaunchIntentRelay(intent);
+                if (reply != null) {
+                    reply.writeNoException();
+                    reply.writeInt(launched ? 1 : 0);
+                }
+                return true;
+            }
+            return super.onTransact(code, data, reply, flags);
+        }
 
         public void destroy() {
             mClient = null;
@@ -122,7 +153,8 @@ public class LauncherClient {
     public LauncherClient(Activity activity, IScrollCallback scrollCallback, StaticInteger flags) {
         mActivity = activity;
         mScrollCallback = scrollCallback;
-        mBaseService = new BaseClientService(activity, Context.BIND_AUTO_CREATE | Context.BIND_IMPORTANT);
+        mBaseService = new BaseClientService(activity, Context.BIND_AUTO_CREATE | Context.BIND_IMPORTANT
+                | (Build.VERSION.SDK_INT >= 34 ? Context.BIND_ALLOW_ACTIVITY_STARTS : 0));
         mFlags = flags.mData;
 
         mLauncherService = LauncherClientService.getInstance(activity);
@@ -131,11 +163,14 @@ public class LauncherClient {
 
         IntentFilter intentFilter = new IntentFilter(Intent.ACTION_PACKAGE_ADDED);
         intentFilter.addDataScheme("package");
+        intentFilter.addAction(Intent.ACTION_PACKAGE_REPLACED);
         intentFilter.addDataSchemeSpecificPart("com.google.android.googlequicksearchbox", 0);
+        intentFilter.addDataSchemeSpecificPart(FeedBridge.REVANCED_GSA_PACKAGE, 0);
         mActivity.registerReceiver(googleInstallListener, intentFilter);
+        FeedBridge.refreshSignatures(activity);
 
         if (apiVersion <= 0) {
-            loadApiVersion(activity);
+            loadApiVersion(activity, false);
         }
 
         connect();
@@ -245,15 +280,60 @@ public class LauncherClient {
         if (!mDestroyed && (!mLauncherService.connect() || !mBaseService.connect())) {
             mActivity.runOnUiThread(() -> setServiceState(0));
         }
+        scheduleOfficialFallback();
     }
 
     public void reconnect() {
+        setDirectConnection(false);
+        rebind();
+    }
+
+    private void rebind() {
         mBaseService.disconnect();
         mLauncherService.disconnect();
-        LauncherClient.loadApiVersion(mActivity);
+        LauncherClient.loadApiVersion(mActivity, mBaseService.isDirectConnection());
         if ((mActivityState & 2) != 0) {
             connect();
         }
+    }
+
+    private void setDirectConnection(boolean direct) {
+        mBaseService.setDirectConnection(direct);
+        mLauncherService.setDirectConnection(direct);
+    }
+
+    /**
+     * Binds the official provider when the resolved bridge never hands over an overlay.
+     *
+     * A bridge can accept the bind and still never attach a window - the Pixel bridge did exactly
+     * that on Android 17 - which leaves the launcher with a connected service, no overlay, and a
+     * swipe that does nothing. When the user has not picked a provider themselves, the official
+     * Google app is tried directly after a short grace period, once per client.
+     */
+    private void scheduleOfficialFallback() {
+        if (mOfficialFallbackDone || mDestroyed || mOverlay != null) {
+            return;
+        }
+        FeedBridge feedBridge = FeedBridge.Companion.getInstance(mActivity);
+        if (feedBridge.isExplicitProvider()) {
+            return;
+        }
+        BridgeInfo bridge = feedBridge.resolveBridge();
+        if (bridge == null || FeedBridge.GOOGLE_GSA_PACKAGE.equals(bridge.getPackageName())) {
+            return;
+        }
+        final String bridged = bridge.getPackageName();
+        mActivity.getWindow().getDecorView().postDelayed(() -> {
+            if (mDestroyed || mOverlay != null || mOfficialFallbackDone) {
+                return;
+            }
+            mOfficialFallbackDone = true;
+            Log.w("LauncherClient", "No overlay from " + bridged + " after "
+                    + OFFICIAL_FALLBACK_DELAY_MS + " ms, binding "
+                    + FeedBridge.GOOGLE_GSA_PACKAGE + " directly");
+            setDirectConnection(true);
+            rebind();
+        }, OFFICIAL_FALLBACK_DELAY_MS);
     }
 
     public final void setLayoutParams(LayoutParams layoutParams) {
@@ -429,10 +509,23 @@ public class LauncherClient {
                         .build());
     }
 
-    private static void loadApiVersion(Context context) {
-        ResolveInfo resolveService = context.getPackageManager().resolveService(getIntent(context, false), PackageManager.GET_META_DATA);
-        apiVersion = resolveService == null || resolveService.serviceInfo.metaData == null ?
-                1 :
-                resolveService.serviceInfo.metaData.getInt("service.api.version", 1);
+    private static void loadApiVersion(Context context, boolean direct) {
+        boolean useBridge = FeedBridge.useBridge(context) && !direct;
+        int version = readApiVersion(context, getIntent(context, useBridge), 0);
+        if (useBridge && version == 0) {
+            version = readApiVersion(context, getIntent(context, false), 1);
+        }
+        apiVersion = version == 0 ? 1 : version;
+        Log.i("LauncherClient", "Overlay API version " + apiVersion
+                + (useBridge ? " through the bridge" : " directly"));
+    }
+
+    private static int readApiVersion(Context context, Intent intent, int defaultValue) {
+        ResolveInfo resolveService = context.getPackageManager()
+                .resolveService(intent, PackageManager.GET_META_DATA);
+        if (resolveService == null || resolveService.serviceInfo.metaData == null) {
+            return defaultValue;
+        }
+        return resolveService.serviceInfo.metaData.getInt("service.api.version", defaultValue);
     }
 }
