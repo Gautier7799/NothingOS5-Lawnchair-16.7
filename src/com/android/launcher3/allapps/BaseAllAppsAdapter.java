@@ -732,20 +732,29 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
         TextView heading = new TextView(mActivityContext);
         heading.setText("Choose apps for your category");
         heading.setTextSize(14);
-        heading.setTextColor(app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurfaceVariant(mActivityContext));
+        heading.setTextColor(
+                app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurfaceVariant(
+                        mActivityContext));
         heading.setPadding(0, dp(4), 0, dp(10));
         content.addView(heading);
 
         EditText nameInput = new EditText(mActivityContext);
         nameInput.setSingleLine(true);
         nameInput.setHint("Category name");
-        nameInput.setTextColor(app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurface(mActivityContext));
-        nameInput.setHintTextColor(app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurfaceVariant(mActivityContext));
+        nameInput.setTextColor(
+                app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurface(mActivityContext));
+        nameInput.setHintTextColor(
+                app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurfaceVariant(
+                        mActivityContext));
         nameInput.setTextSize(16);
         nameInput.setPadding(dp(14), 0, dp(14), 0);
         GradientDrawable fieldBackground = new GradientDrawable();
-        fieldBackground.setColor(app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.surfaceContainer(mActivityContext));
-        fieldBackground.setStroke(dp(1), app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.outlineVariant(mActivityContext));
+        fieldBackground.setColor(
+                app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.surfaceContainer(
+                        mActivityContext));
+        fieldBackground.setStroke(dp(1),
+                app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.outlineVariant(
+                        mActivityContext));
         fieldBackground.setCornerRadius(dp(14));
         nameInput.setBackground(fieldBackground);
         content.addView(nameInput, new LinearLayout.LayoutParams(
@@ -754,16 +763,23 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
         EditText searchInput = new EditText(mActivityContext);
         searchInput.setSingleLine(true);
         searchInput.setHint("Search apps");
-        searchInput.setTextColor(app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurface(mActivityContext));
-        searchInput.setHintTextColor(app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurfaceVariant(mActivityContext));
+        searchInput.setTextColor(
+                app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurface(mActivityContext));
+        searchInput.setHintTextColor(
+                app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurfaceVariant(
+                        mActivityContext));
         searchInput.setTextSize(15);
         searchInput.setPadding(dp(14), 0, dp(14), 0);
         searchInput.setCompoundDrawablesWithIntrinsicBounds(
                 android.R.drawable.ic_menu_search, 0, 0, 0);
         searchInput.setCompoundDrawablePadding(dp(10));
         GradientDrawable searchBackground = new GradientDrawable();
-        searchBackground.setColor(app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.surfaceContainer(mActivityContext));
-        searchBackground.setStroke(dp(1), app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.outlineVariant(mActivityContext));
+        searchBackground.setColor(
+                app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.surfaceContainer(
+                        mActivityContext));
+        searchBackground.setStroke(dp(1),
+                app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.outlineVariant(
+                        mActivityContext));
         searchBackground.setCornerRadius(dp(26));
         searchInput.setBackground(searchBackground);
         LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
@@ -774,7 +790,9 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
         TextView selectionCount = new TextView(mActivityContext);
         selectionCount.setText("0 selected");
         selectionCount.setTextSize(13);
-        selectionCount.setTextColor(app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurfaceVariant(mActivityContext));
+        selectionCount.setTextColor(
+                app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurfaceVariant(
+                        mActivityContext));
         selectionCount.setPadding(dp(2), dp(12), 0, dp(8));
         content.addView(selectionCount);
 
@@ -818,12 +836,18 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 row.setClipChildren(false);
                 row.setClipToPadding(false);
                 GradientDrawable rowBackground = new GradientDrawable();
-                int caddyAccent = app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.accent(mActivityContext);
+                int caddyAccent =
+                        app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.accent(
+                                mActivityContext);
                 rowBackground.setColor(selectedKeys.contains(key)
                         ? android.graphics.Color.argb(34, android.graphics.Color.red(caddyAccent),
-                                android.graphics.Color.green(caddyAccent), android.graphics.Color.blue(caddyAccent))
-                        : app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.surfaceContainer(mActivityContext));
-                rowBackground.setStroke(dp(1), app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.outlineVariant(mActivityContext));
+                                android.graphics.Color.green(caddyAccent),
+                                android.graphics.Color.blue(caddyAccent))
+                        : app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.surfaceContainer(
+                                mActivityContext));
+                rowBackground.setStroke(dp(1),
+                        app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.outlineVariant(
+                                mActivityContext));
                 rowBackground.setCornerRadius(dp(16));
                 row.setBackground(rowBackground);
 
@@ -842,7 +866,9 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 TextView appName = new TextView(mActivityContext);
                 appName.setText(label);
                 appName.setTextSize(15);
-                appName.setTextColor(app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurface(mActivityContext));
+                appName.setTextColor(
+                        app.lawnchair.allapps.caddy.CaddyMaterialYou.INSTANCE.onSurface(
+                                mActivityContext));
                 appName.setGravity(Gravity.CENTER_VERTICAL);
                 row.addView(appName, new LinearLayout.LayoutParams(
                         0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
