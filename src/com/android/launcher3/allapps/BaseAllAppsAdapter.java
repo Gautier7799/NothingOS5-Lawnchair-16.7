@@ -727,46 +727,68 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
 
         LinearLayout content = new LinearLayout(mActivityContext);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(20), dp(8), dp(20), dp(4));
+        content.setPadding(dp(20), dp(4), dp(20), dp(8));
+
+        TextView heading = new TextView(mActivityContext);
+        heading.setText("Organize your apps");
+        heading.setTextSize(14);
+        heading.setTextColor(0xFF777777);
+        heading.setPadding(0, dp(4), 0, dp(10));
+        content.addView(heading);
 
         EditText nameInput = new EditText(mActivityContext);
         nameInput.setSingleLine(true);
         nameInput.setHint("Category name");
         nameInput.setTextSize(16);
+        nameInput.setPadding(dp(14), 0, dp(14), 0);
+        GradientDrawable fieldBackground = new GradientDrawable();
+        fieldBackground.setColor(0x12000000);
+        fieldBackground.setCornerRadius(dp(14));
+        nameInput.setBackground(fieldBackground);
         content.addView(nameInput, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(54)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
 
         EditText searchInput = new EditText(mActivityContext);
         searchInput.setSingleLine(true);
         searchInput.setHint("Search apps");
         searchInput.setTextSize(15);
+        searchInput.setPadding(dp(14), 0, dp(14), 0);
         searchInput.setCompoundDrawablesWithIntrinsicBounds(
                 android.R.drawable.ic_menu_search, 0, 0, 0);
-        searchInput.setCompoundDrawablePadding(dp(8));
-        content.addView(searchInput, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
+        searchInput.setCompoundDrawablePadding(dp(10));
+        GradientDrawable searchBackground = new GradientDrawable();
+        searchBackground.setColor(0x12000000);
+        searchBackground.setCornerRadius(dp(26));
+        searchInput.setBackground(searchBackground);
+        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        searchParams.topMargin = dp(12);
+        content.addView(searchInput, searchParams);
 
         TextView selectionCount = new TextView(mActivityContext);
-        selectionCount.setText("0 apps selected");
+        selectionCount.setText("0 selected");
         selectionCount.setTextSize(13);
-        selectionCount.setTextColor(android.graphics.Color.GRAY);
-        selectionCount.setPadding(0, dp(4), 0, dp(8));
+        selectionCount.setTextColor(0xFF777777);
+        selectionCount.setPadding(dp(2), dp(12), 0, dp(8));
         content.addView(selectionCount);
 
         ScrollView appScroll = new ScrollView(mActivityContext);
         appScroll.setFillViewport(false);
+        appScroll.setClipToPadding(false);
         LinearLayout choices = new LinearLayout(mActivityContext);
         choices.setOrientation(LinearLayout.VERTICAL);
+        choices.setClipChildren(false);
+        choices.setClipToPadding(false);
         appScroll.addView(choices, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        content.addView(appScroll, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(300)));
+        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(300));
+        content.addView(appScroll, scrollParams);
 
         java.util.ArrayList<String> componentKeys = new java.util.ArrayList<>(available.keySet());
         java.util.LinkedHashSet<String> selectedKeys = new java.util.LinkedHashSet<>();
         Runnable updateCount = () -> selectionCount.setText(
-                selectedKeys.size() + (selectedKeys.size() == 1
-                        ? " app selected" : " apps selected"));
+                selectedKeys.size() + " selected");
 
         Runnable renderChoices = () -> {
             choices.removeAllViews();
@@ -785,38 +807,62 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 LinearLayout row = new LinearLayout(mActivityContext);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(dp(4), dp(3), dp(8), dp(3));
-                row.setMinimumHeight(dp(56));
+                row.setPadding(dp(12), dp(6), dp(10), dp(6));
+                row.setMinimumHeight(dp(64));
+                row.setClipChildren(false);
+                row.setClipToPadding(false);
+                GradientDrawable rowBackground = new GradientDrawable();
+                rowBackground.setColor(selectedKeys.contains(key)
+                        ? 0x1F607DCE : 0x0D000000);
+                rowBackground.setCornerRadius(dp(16));
+                row.setBackground(rowBackground);
 
-                BubbleTextView icon = (BubbleTextView) mLayoutInflater.inflate(
-                        R.layout.all_apps_icon, choices, false);
-                icon.applyFromApplicationInfo(app);
-                icon.setTextVisibility(false);
-                icon.setLongPressTimeoutFactor(1f);
-                icon.setOnClickListener(null);
-                icon.setOnLongClickListener(null);
-                row.addView(icon, new LinearLayout.LayoutParams(dp(44), dp(48)));
+                ImageView icon = new ImageView(mActivityContext);
+                icon.setImageDrawable(app.bitmap.newIcon(mActivityContext));
+                icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                icon.setAdjustViewBounds(true);
+                icon.setPadding(dp(2), dp(2), dp(2), dp(2));
+                icon.setClipToOutline(false);
+                LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(
+                        dp(48), dp(48));
+                iconParams.rightMargin = dp(12);
+                row.addView(icon, iconParams);
+
+                TextView appName = new TextView(mActivityContext);
+                appName.setText(label);
+                appName.setTextSize(15);
+                appName.setTextColor(0xFF202124);
+                appName.setGravity(Gravity.CENTER_VERTICAL);
+                row.addView(appName, new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
                 CheckBox checkBox = new CheckBox(mActivityContext);
-                checkBox.setText(label);
-                checkBox.setTextSize(15);
                 checkBox.setTag(key);
+                checkBox.setButtonTintList(android.content.res.ColorStateList.valueOf(
+                        selectedKeys.contains(key) ? 0xFF5267B8 : 0xFF777777));
                 checkBox.setChecked(selectedKeys.contains(key));
                 checkBox.setOnCheckedChangeListener((button, checked) -> {
                     if (checked) selectedKeys.add(key);
                     else selectedKeys.remove(key);
                     updateCount.run();
+                    rowBackground.setColor(checked ? 0x1F607DCE : 0x0D000000);
+                    checkBox.setButtonTintList(android.content.res.ColorStateList.valueOf(
+                            checked ? 0xFF5267B8 : 0xFF777777));
                 });
                 row.addView(checkBox, new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                        dp(44), dp(48)));
                 row.setOnClickListener(v -> checkBox.setChecked(!checkBox.isChecked()));
-                choices.addView(row, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, dp(64));
+                rowParams.bottomMargin = dp(6);
+                choices.addView(row, rowParams);
                 visible++;
             }
             if (visible == 0) {
                 TextView empty = new TextView(mActivityContext);
                 empty.setText("No matching apps");
+                empty.setTextColor(0xFF777777);
                 empty.setGravity(Gravity.CENTER);
                 empty.setPadding(0, dp(24), 0, dp(24));
                 choices.addView(empty);
