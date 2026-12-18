@@ -713,53 +713,129 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
             if (adapterItem.caddyApps == null) continue;
             for (AppInfo app : adapterItem.caddyApps) {
                 if (app != null && app.componentName != null) {
-                    available.put(new com.android.launcher3.util.ComponentKey(app.componentName, app.user).toString(), app);
+                    String key = new com.android.launcher3.util.ComponentKey(
+                            app.componentName, app.user).toString();
+                    available.put(key, app);
                 }
             }
         }
-        if (available.isEmpty()) return;
+        if (available.isEmpty()) {
+            android.widget.Toast.makeText(mActivityContext,
+                    "No apps are available to add", android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
 
         LinearLayout content = new LinearLayout(mActivityContext);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(20), dp(8), dp(20), dp(4));
+
         EditText nameInput = new EditText(mActivityContext);
         nameInput.setSingleLine(true);
         nameInput.setHint("Category name");
+        nameInput.setTextSize(16);
         content.addView(nameInput, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(54)));
+
+        EditText searchInput = new EditText(mActivityContext);
+        searchInput.setSingleLine(true);
+        searchInput.setHint("Search apps");
+        searchInput.setTextSize(15);
+        searchInput.setCompoundDrawablesWithIntrinsicBounds(
+                android.R.drawable.ic_menu_search, 0, 0, 0);
+        searchInput.setCompoundDrawablePadding(dp(8));
+        content.addView(searchInput, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
+
+        TextView selectionCount = new TextView(mActivityContext);
+        selectionCount.setText("0 apps selected");
+        selectionCount.setTextSize(13);
+        selectionCount.setTextColor(android.graphics.Color.GRAY);
+        selectionCount.setPadding(0, dp(4), 0, dp(8));
+        content.addView(selectionCount);
 
         ScrollView appScroll = new ScrollView(mActivityContext);
+        appScroll.setFillViewport(false);
         LinearLayout choices = new LinearLayout(mActivityContext);
         choices.setOrientation(LinearLayout.VERTICAL);
-        appScroll.addView(choices);
+        appScroll.addView(choices, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         content.addView(appScroll, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(320)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(300)));
 
         java.util.ArrayList<String> componentKeys = new java.util.ArrayList<>(available.keySet());
-        java.util.ArrayList<String> selectedKeys = new java.util.ArrayList<>();
-        for (String key : componentKeys) {
-            AppInfo app = available.get(key);
-            CheckBox checkBox = new CheckBox(mActivityContext);
-            checkBox.setText(app.title);
-            checkBox.setTextSize(14);
-            checkBox.setTag(key);
-            choices.addView(checkBox, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            checkBox.setOnCheckedChangeListener((button, checked) -> {
-                if (checked) {
-                    if (!selectedKeys.contains(key)) selectedKeys.add(key);
-                } else {
-                    selectedKeys.remove(key);
+        java.util.LinkedHashSet<String> selectedKeys = new java.util.LinkedHashSet<>();
+        Runnable updateCount = () -> selectionCount.setText(
+                selectedKeys.size() + (selectedKeys.size() == 1
+                        ? " app selected" : " apps selected"));
+
+        Runnable renderChoices = () -> {
+            choices.removeAllViews();
+            String query = searchInput.getText().toString().trim()
+                    .toLowerCase(java.util.Locale.ROOT);
+            int visible = 0;
+            for (String key : componentKeys) {
+                AppInfo app = available.get(key);
+                if (app == null) continue;
+                String label = app.title == null ? "" : app.title.toString();
+                if (!query.isEmpty()
+                        && !label.toLowerCase(java.util.Locale.ROOT).contains(query)) {
+                    continue;
                 }
-            });
-        }
+
+                LinearLayout row = new LinearLayout(mActivityContext);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(dp(4), dp(3), dp(8), dp(3));
+                row.setMinimumHeight(dp(56));
+
+                BubbleTextView icon = (BubbleTextView) mLayoutInflater.inflate(
+                        R.layout.all_apps_icon, choices, false);
+                icon.applyFromApplicationInfo(app);
+                icon.setTextVisibility(false);
+                icon.setLongPressTimeoutFactor(1f);
+                icon.setOnClickListener(null);
+                icon.setOnLongClickListener(null);
+                row.addView(icon, new LinearLayout.LayoutParams(dp(44), dp(48)));
+
+                CheckBox checkBox = new CheckBox(mActivityContext);
+                checkBox.setText(label);
+                checkBox.setTextSize(15);
+                checkBox.setTag(key);
+                checkBox.setChecked(selectedKeys.contains(key));
+                checkBox.setOnCheckedChangeListener((button, checked) -> {
+                    if (checked) selectedKeys.add(key);
+                    else selectedKeys.remove(key);
+                    updateCount.run();
+                });
+                row.addView(checkBox, new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                row.setOnClickListener(v -> checkBox.setChecked(!checkBox.isChecked()));
+                choices.addView(row, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                visible++;
+            }
+            if (visible == 0) {
+                TextView empty = new TextView(mActivityContext);
+                empty.setText("No matching apps");
+                empty.setGravity(Gravity.CENTER);
+                empty.setPadding(0, dp(24), 0, dp(24));
+                choices.addView(empty);
+            }
+        };
+
+        searchInput.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                renderChoices.run();
+            }
+            @Override public void afterTextChanged(android.text.Editable s) { }
+        });
+        renderChoices.run();
 
         AlertDialog dialog = new AlertDialog.Builder(mActivityContext)
                 .setTitle("Create Caddy category")
                 .setView(content)
                 .setNegativeButton(android.R.string.cancel, null)
-                // Install the positive-button listener after show() so invalid input
-                // does not dismiss the editor before the user can correct it.
                 .setPositiveButton("Create", null)
                 .create();
         dialog.show();
@@ -778,8 +854,6 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 JSONArray categories = new JSONArray(
                         preferences.getString("categories", "[]"));
 
-                // Category cards are keyed on title, so a duplicate would share its DiffUtil
-                // identity with the existing card and the two could trade contents on refresh.
                 java.util.ArrayList<String> existingTitles = new java.util.ArrayList<>();
                 for (int i = 0; i < categories.length(); i++) {
                     JSONObject stored = categories.optJSONObject(i);
@@ -800,8 +874,6 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 category.put("apps", apps);
                 categories.put(category);
 
-                // Commit synchronously before rebuilding the drawer. This avoids
-                // rendering from a stale preferences snapshot immediately after Create.
                 boolean saved = preferences.edit()
                         .putString("categories", categories.toString())
                         .commit();
@@ -812,13 +884,10 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                     return;
                 }
 
-                // Re-run the complete apps update pipeline so the new category is
-                // loaded from persistent storage and diffed into the visible drawer.
                 mApps.onAppsUpdated();
                 dialog.dismiss();
                 android.widget.Toast.makeText(mActivityContext,
-                        "Category created",
-                        android.widget.Toast.LENGTH_SHORT).show();
+                        "Category created", android.widget.Toast.LENGTH_SHORT).show();
             } catch (org.json.JSONException exception) {
                 Log.e(TAG, "Unable to save Caddy category", exception);
                 android.widget.Toast.makeText(mActivityContext,
